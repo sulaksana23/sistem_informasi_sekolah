@@ -92,6 +92,9 @@ case "$cmd" in
   down)
     $DC down
     ;;
+  stop)
+    $DC stop
+    ;;
   restart)
     check_secrets
     $DC restart

@@ -64,6 +64,13 @@ bersifat sementara dan perlu disahkan sebelum memakai data nyata — lihat
 
 ## Fitur
 
+**Halaman depan & akun**
+
+- Halaman depan publik `/` (tanpa login): profil dan angka agregat satu sekolah, dipilih lewat
+  `LANDING_SCHOOL_ID` atau sekolah pertama bila kosong.
+- Profil akun `/profile`: lihat keanggotaan di semua sekolah, ubah nama/email, ganti password
+  (butuh password lama).
+
 **Tenant & akses**
 
 - Pemilih sekolah aktif; konteks sekolah dibentuk ulang pada setiap request.
@@ -214,13 +221,16 @@ Gate yang dipakai route: `school.manage`, `school.academic`, `school.report`.
 │   ├── Console/Commands/        # school:create-school, school:assign-member
 │   ├── Enums/                   # SchoolRole, AttendanceStatus, StudentStatus, ...
 │   ├── Http/
-│   │   ├── Controllers/         # Auth, Tenancy, School, Example
+│   │   ├── Controllers/         # Auth, Tenancy, Landing, Profile, Member, AuditLog,
+│   │   │                        # MasterData, Enrollment, TeacherAssignment,
+│   │   │                        # Attendance, Grade, Report, Example
 │   │   ├── Middleware/          # HandleInertiaRequests, SetTenantContext
 │   │   └── Requests/            # validasi per modul
 │   ├── Models/Concerns/         # BelongsToTenant (global scope school_id)
 │   ├── Providers/               # binding repository + definisi Gate
-│   ├── Repositories/            # implementasi itmm/easy-repository
-│   └── Services/                # Auth, School, Tenancy
+│   ├── Repositories/            # implementasi itmm/easy-repository (satu per modul)
+│   └── Services/                # satu service per modul (lihat Controllers di atas)
+├── config/landing.php           # sekolah yang ditampilkan di halaman depan publik
 ├── database/migrations/         # skema + migrasi tenantisasi
 ├── docs/
 │   ├── diagrams/                # diagram SVG + berkas draw.io
@@ -229,10 +239,10 @@ Gate yang dipakai route: `school.manage`, `school.academic`, `school.report`.
 ├── resources/js/
 │   ├── api/                     # klien HTTP + factory query key
 │   ├── layouts/                 # layout auth & main
-│   ├── pages/                   # halaman Inertia (auth, school, tenancy, example)
+│   ├── pages/                   # halaman Inertia (auth, landing, profile, school, tenancy, example)
 │   └── components/              # komponen UI bersama
 ├── routes/web.php               # seluruh route aplikasi
-├── tests/Feature/School/        # uji isolasi tenant & otorisasi
+├── tests/Feature/               # Landing, Profile, Member, School/*, Auth, dll.
 ├── docker-compose.yml
 └── docker.sh                    # pembungkus perintah Docker
 ```
@@ -339,7 +349,9 @@ docker exec sistem-informasi-sekolah-app vendor/bin/pint
 docker exec sistem-informasi-sekolah-node npx tsc --noEmit
 ```
 
-Fokus pengujian saat ini ada pada isolasi tenant dan otorisasi route
+62 test fitur mencakup auth & reset kata sandi, halaman depan publik (`Landing`), profil akun
+(`Profile`), master data, penempatan/penugasan, absensi, nilai, laporan, kelola anggota, dan audit
+log. Fokus khusus ada pada isolasi tenant dan otorisasi route
 (`tests/Feature/School/TenantIsolationTest.php`): data sekolah lain tidak dapat dijangkau, guru
 tidak dapat membuka route manajemen, dan akun tanpa keanggotaan diarahkan ke `/no-school`.
 

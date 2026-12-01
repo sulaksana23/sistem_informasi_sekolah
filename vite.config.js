@@ -5,6 +5,8 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, process.cwd(), "");
+    const port = Number(env.VITE_PORT || env.NODE_PORT || 5173);
+    const host = env.VITE_HOST || "localhost";
 
     return {
         plugins: [
@@ -25,12 +27,12 @@ export default defineConfig(({ mode }) => {
         },
         server: {
             host: "0.0.0.0",
-            port: Number(env.VITE_PORT) || 5173,
+            port,
             // "origin" menentukan host:port yang ditulis laravel-vite-plugin ke
             // <script src="..."> (bukan cuma HMR) — tanpa ini, asset URL selalu
             // "localhost" meski diakses dari host lain (mis. IP LAN), bikin
             // origin halaman vs origin script beda dan diblokir CORS.
-            origin: `http://${env.VITE_HOST || "localhost"}:${Number(env.VITE_PORT) || 5173}`,
+            origin: `http://${host}:${port}`,
             strictPort: false,
             cors: true,
             watch: {
@@ -38,8 +40,8 @@ export default defineConfig(({ mode }) => {
                 usePolling: true,
             },
             hmr: {
-                host: env.VITE_HOST || "localhost",
-                clientPort: Number(env.VITE_PORT) || 5173,
+                host,
+                clientPort: port,
             },
         },
     };

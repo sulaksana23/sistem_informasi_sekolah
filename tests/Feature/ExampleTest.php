@@ -2,19 +2,26 @@
 
 namespace Tests\Feature;
 
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    public function test_the_root_url_redirects_to_the_dashboard(): void
+    protected function setUp(): void
     {
-        $this->actingAsSchoolMember()
-            ->get('/')
-            ->assertRedirect(route('dashboard'));
+        parent::setUp();
+        $this->withoutVite();
     }
 
-    public function test_the_root_url_requires_login(): void
+    public function test_the_root_url_is_public_landing_page(): void
     {
-        $this->get('/')->assertRedirect(route('login'));
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('landing/pages/LandingIndex'));
+    }
+
+    public function test_dashboard_still_requires_login(): void
+    {
+        $this->get(route('dashboard'))->assertRedirect(route('login'));
     }
 }

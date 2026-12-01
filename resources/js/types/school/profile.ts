@@ -1,7 +1,7 @@
 import type { SchoolLevel, SchoolStatus } from "./enums";
 
 /**
- * Profil sekolah aktif — mirror App\Services\School\SchoolServiceImplement::profile()
+ * Profil sekolah aktif — mirror App\Services\MasterData\MasterDataServiceImplement::profile()
  * (docs/standard/FRONTEND-STANDARD.md §13: nama field tetap snake_case seperti JSON).
  */
 export interface SchoolProfile {

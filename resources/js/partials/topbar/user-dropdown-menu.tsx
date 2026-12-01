@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { router, usePage } from "@inertiajs/react";
+import { Link, router, usePage } from "@inertiajs/react";
 import { route } from "ziggy-js";
-import { ExternalLink, LogOut } from "lucide-react";
+import { ExternalLink, LogOut, UserRound } from "lucide-react";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -95,6 +95,18 @@ export function UserDropdownMenu() {
                     </div>
 
                     <DropdownMenuSeparator />
+
+                    {auth.user && (
+                        <>
+                            <DropdownMenuItem className="cursor-pointer" asChild>
+                                <Link href={route("profile.index")} className="flex items-center gap-2">
+                                    <span className="grow">Profil Saya</span>
+                                    <UserRound className="size-4" />
+                                </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                        </>
+                    )}
 
                     {isSsoUser ? (
                         <>

@@ -4,12 +4,24 @@ namespace App\Providers;
 
 use App\Enums\SchoolRole;
 use App\Models\User;
+use App\Repositories\Attendance\AttendanceRepository;
+use App\Repositories\Attendance\AttendanceRepositoryImplement;
 use App\Repositories\AuditLog\AuditLogRepository;
 use App\Repositories\AuditLog\AuditLogRepositoryImplement;
+use App\Repositories\Enrollment\EnrollmentRepository;
+use App\Repositories\Enrollment\EnrollmentRepositoryImplement;
+use App\Repositories\Grade\GradeRepository;
+use App\Repositories\Grade\GradeRepositoryImplement;
+use App\Repositories\Landing\LandingRepository;
+use App\Repositories\Landing\LandingRepositoryImplement;
+use App\Repositories\MasterData\MasterDataRepository;
+use App\Repositories\MasterData\MasterDataRepositoryImplement;
 use App\Repositories\Member\MemberRepository;
 use App\Repositories\Member\MemberRepositoryImplement;
-use App\Repositories\School\SchoolRepository;
-use App\Repositories\School\SchoolRepositoryImplement;
+use App\Repositories\Report\ReportRepository;
+use App\Repositories\Report\ReportRepositoryImplement;
+use App\Repositories\TeacherAssignment\TeacherAssignmentRepository;
+use App\Repositories\TeacherAssignment\TeacherAssignmentRepositoryImplement;
 use App\Repositories\Tenant\TenantRepository;
 use App\Repositories\Tenant\TenantRepositoryImplement;
 use App\Services\Tenancy\TenantContext;
@@ -23,10 +35,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->bind(SchoolRepository::class, SchoolRepositoryImplement::class);
+        $this->app->bind(MasterDataRepository::class, MasterDataRepositoryImplement::class);
+        $this->app->bind(EnrollmentRepository::class, EnrollmentRepositoryImplement::class);
+        $this->app->bind(TeacherAssignmentRepository::class, TeacherAssignmentRepositoryImplement::class);
+        $this->app->bind(AttendanceRepository::class, AttendanceRepositoryImplement::class);
+        $this->app->bind(GradeRepository::class, GradeRepositoryImplement::class);
+        $this->app->bind(ReportRepository::class, ReportRepositoryImplement::class);
         $this->app->bind(TenantRepository::class, TenantRepositoryImplement::class);
         $this->app->bind(MemberRepository::class, MemberRepositoryImplement::class);
         $this->app->bind(AuditLogRepository::class, AuditLogRepositoryImplement::class);
+        $this->app->bind(LandingRepository::class, LandingRepositoryImplement::class);
     }
 
     /**

@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Services\School;
+namespace App\Services\Profile;
 
 use Illuminate\Support\Facades\Facade;
 
-class SchoolService extends Facade
+class ProfileService extends Facade
 {
     protected static function getFacadeAccessor(): string
     {
-        return SchoolServiceImplement::class;
+        return ProfileServiceImplement::class;
     }
 }

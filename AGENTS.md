@@ -69,12 +69,12 @@ Aturan kerja:
 
 ### Known deviations (kode lama — jangan ditiru)
 - `routes/example.php` adalah halaman demo/reference dan hanya dilindungi `auth`. Jangan menyalin pola itu untuk modul bisnis atau data sekolah.
-- Domain `school` masih terpusat di satu controller (`SchoolController`), satu service, dan satu repository untuk semua submodul (master, penempatan, absensi, nilai, laporan). Modul baru dipecah per submodul (controller/service/repository sendiri), jangan menambah method ke kelas gabungan ini.
+- Domain `school` sudah dipecah per submodul (`MasterData`, `Enrollment`, `TeacherAssignment`, `Attendance`, `Grade`, `Report`, masing-masing controller/service/repository sendiri). Modul baru ikut pola ini; jangan membuat kelas gabungan lagi.
 - Master data (`catalog`) memakai route generik `{section}`. Daftar sudah dipaginasi + dicari di SQL (`?search=&page=`); modul baru tetap pakai controller/route sendiri, bukan `{section}`.
 - Frontend `school` belum punya folder `resources/js/api/school/` dengan factory `schoolKeys`; data datang dari props Inertia. Fitur baru yang memakai TanStack Query membuat factory itu dulu.
 
-### Status & kekurangan (per 2026-11-27)
-Sudah ada: tenant + keanggotaan per sekolah, UI kelola anggota (tambah/ubah peran/cabut; admin tidak bisa mengubah dirinya sendiri), profil & ganti nama sekolah, master CRUD dengan paginasi/pencarian server, soft delete siswa/guru, penempatan, penugasan guru, absensi, nilai, laporan (cetak/CSV aman formula-injection), audit log nilai/absensi (`audit_logs`, halaman Riwayat Perubahan), reset kata sandi via email, test fitur untuk semua modul (`tests/Feature/**`), CI GitHub Actions (Pint + PHPUnit + tsc + build).
+### Status & kekurangan (per 2026-12-01)
+Sudah ada: halaman depan publik `/` (angka agregat, sekolah dari `LANDING_SCHOOL_ID` atau sekolah pertama), profil akun `/profile` (nama, email, kata sandi), domain `school` per submodul, tenant + keanggotaan per sekolah, UI kelola anggota (tambah/ubah peran/cabut; admin tidak bisa mengubah dirinya sendiri), profil & ganti nama sekolah, master CRUD dengan paginasi/pencarian server, soft delete siswa/guru, penempatan, penugasan guru, absensi, nilai, laporan (cetak/CSV aman formula-injection), audit log nilai/absensi (`audit_logs`, halaman Riwayat Perubahan), reset kata sandi via email, test fitur untuk semua modul (`tests/Feature/**`), CI GitHub Actions (Pint + PHPUnit + tsc + build).
 
 Belum ada (urut prioritas):
 1. **Undangan anggota via email** untuk akun yang belum terdaftar (sekarang akun harus mendaftar dulu), verifikasi email, dan UI pemulihan (restore) siswa/guru yang di-soft delete.
@@ -82,7 +82,6 @@ Belum ada (urut prioritas):
 3. **Semester/kalender akademik & jadwal pelajaran**; portal siswa/wali; import/export Excel data siswa.
 4. **Lokalisasi** konsisten via react-intl (sekarang teks Indonesia langsung).
 5. **Operasional produksi**: backup terjadwal, konfigurasi mailer produksi (default `MAIL_MAILER=log`), API auth.
-6. **Refactor domain `school`** dari kelas gabungan menjadi per-submodul (lihat Known deviations).
 
 ## Paseo request workflow
 
