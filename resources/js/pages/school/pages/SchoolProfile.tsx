@@ -49,6 +49,10 @@ const DESCRIPTION_FIELDS: ProfileField[] = [
     { name: "description", label: "Keterangan / motto sekolah", type: "textarea" },
 ];
 
+const POLICY_FIELDS: ProfileField[] = [
+    { name: "grade_lock_after_days", label: "Kunci nilai setelah (hari)", type: "number" },
+];
+
 /** Field yang dihitung pada indikator kelengkapan profil. */
 const PROFILE_KEYS: (keyof SchoolProfileFormData)[] = [
     ...IDENTITY_FIELDS.map((field) => field.name),
@@ -70,6 +74,7 @@ function toFormData(profile: SchoolProfile): SchoolProfileFormData {
         headmaster_name: profile.headmaster_name ?? "",
         founded_year: profile.founded_year === null ? "" : String(profile.founded_year),
         description: profile.description ?? "",
+        grade_lock_after_days: profile.grade_lock_after_days === null ? "" : String(profile.grade_lock_after_days),
     };
 }
 
@@ -166,6 +171,13 @@ export default function SchoolProfilePage({ profile }: { profile: SchoolProfile 
 
                         <FormSection title="Keterangan" description="Ringkasan singkat yang tampil di bagian atas halaman ini.">
                             <FieldGrid fields={DESCRIPTION_FIELDS} form={form} onChange={setField} />
+                        </FormSection>
+
+                        <FormSection
+                            title="Kebijakan akademik"
+                            description="Batas koreksi nilai untuk guru. Kosongkan agar nilai tidak pernah dikunci; admin dan tata usaha selalu dapat mengoreksi."
+                        >
+                            <FieldGrid fields={POLICY_FIELDS} form={form} onChange={setField} />
                         </FormSection>
 
                         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">

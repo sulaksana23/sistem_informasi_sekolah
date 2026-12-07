@@ -1,4 +1,10 @@
 {
+  "COMMON.COLUMNS": "Colonnes",
+  "COMMON.FILTERS": "Filtres",
+  "COMMON.NO": "Non",
+  "COMMON.SEARCH_HERE": "Rechercher ici...",
+  "COMMON.SELECT_DATE": "Choisir une date",
+  "COMMON.YES": "Oui",
   "USER.MENU.PUBLIC_PROFILE": "Profil Public",
   "USER.MENU.MY_PROFILE": "Mon Profil",
   "USER.MENU.MY_ACCOUNT": "Mon Compte",

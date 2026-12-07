@@ -2,13 +2,27 @@ import { Head, Link, useForm } from "@inertiajs/react";
 import { ArrowRight } from "lucide-react";
 import type { FormEvent, ReactNode } from "react";
 import { route } from "ziggy-js";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuthLayout } from "@/layouts/auth/AuthLayout";
 
-function AuthRegister() {
-    const form = useForm({ name: "", email: "", password: "", password_confirmation: "" });
+type Props = {
+    invitation?: string | null;
+    invited_email?: string | null;
+    school_name?: string | null;
+    role_label?: string | null;
+};
+
+function AuthRegister({ invitation, invited_email, school_name, role_label }: Props) {
+    const form = useForm({
+        name: "",
+        email: invited_email ?? "",
+        password: "",
+        password_confirmation: "",
+        invitation: invitation ?? "",
+    });
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -28,6 +42,16 @@ function AuthRegister() {
                         Isi data berikut untuk membuat akun baru.
                     </p>
                 </div>
+
+                {invitation && (
+                    <Alert variant="info" className="mb-5">
+                        <AlertDescription>
+                            Anda diundang bergabung di <strong>{school_name ?? "sekolah"}</strong>
+                            {role_label ? ` sebagai ${role_label}` : ""}. Daftar dengan email{" "}
+                            <strong>{invited_email}</strong> agar undangan langsung diterima.
+                        </AlertDescription>
+                    </Alert>
+                )}
 
                 <form onSubmit={submit} className="space-y-4">
                     <div className="space-y-2">

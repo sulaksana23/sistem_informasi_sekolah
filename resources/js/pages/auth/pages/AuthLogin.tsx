@@ -10,7 +10,8 @@ import type { PageProps } from "@/types/common/page-props";
 
 function AuthLogin() {
     const { flash } = usePage<PageProps>().props;
-    const form = useForm({ email: "", password: "", remember: false });
+    const { invitation } = usePage<PageProps & { invitation?: string | null }>().props;
+    const form = useForm({ email: "", password: "", remember: false, invitation: invitation ?? "" });
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -100,7 +101,10 @@ function AuthLogin() {
 
                 <p className="mt-6 text-center text-sm text-muted-foreground">
                     Belum punya akun?{" "}
-                    <Link href={route("register")} className="font-medium text-primary underline-offset-4 hover:underline">
+                    <Link
+                        href={invitation ? route("register", { invitation }) : route("register")}
+                        className="font-medium text-primary underline-offset-4 hover:underline"
+                    >
                         Daftar sekarang
                     </Link>
                 </p>

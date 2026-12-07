@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Attendance;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\School\StoreAttendanceRequest;
 use App\Services\Attendance\AttendanceService;
+use App\Support\SchoolClock;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -15,7 +16,7 @@ class AttendanceController extends Controller
         $filters = $request->validate([
             'academic_year_id' => ['nullable', 'integer', 'exists:academic_years,id'],
             'school_class_id' => ['nullable', 'integer', 'exists:school_classes,id'],
-            'attendance_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'attendance_date' => ['nullable', 'date', 'before_or_equal:'.SchoolClock::today()],
         ]);
 
         return Inertia::render('school/pages/SchoolAttendance', AttendanceService::attendancePage($request->user(), $filters));

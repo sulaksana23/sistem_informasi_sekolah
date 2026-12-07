@@ -82,4 +82,33 @@ class ProfileTest extends TestCase
 
         $this->assertTrue(Hash::check('BaruSekali123', Auth::user()->fresh()->password));
     }
+
+    /**
+     * Akun hasil pendaftaran mandiri belum punya keanggotaan sekolah. Profil
+     * akun hanya butuh `auth`, jadi middleware tenant tidak boleh mengalihkan
+     * mereka ke /no-school saat membuka /profile (dulu: 302 ke no-school).
+     */
+    public function test_memberless_user_can_open_profile_and_change_password(): void
+    {
+        $user = User::factory()->create(['password' => Hash::make('password')]);
+
+        $this->actingAs($user)
+            ->get(route('profile.index'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('profile/pages/ProfileIndex')
+                ->has('memberships', 0)
+                ->where('active_school_id', null));
+
+        $this->actingAs($user)
+            ->put(route('profile.password.update'), [
+                'current_password' => 'password',
+                'password' => 'BaruSekali123',
+                'password_confirmation' => 'BaruSekali123',
+            ])
+            ->assertRedirect(route('profile.index'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertTrue(Hash::check('BaruSekali123', $user->fresh()->password));
+    }
 }

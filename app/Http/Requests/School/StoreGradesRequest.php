@@ -3,6 +3,7 @@
 namespace App\Http\Requests\School;
 
 use App\Services\Tenancy\TenantContext;
+use App\Support\SchoolClock;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -22,7 +23,7 @@ class StoreGradesRequest extends FormRequest
             'academic_year_id' => ['required', 'integer', Rule::exists('academic_years', 'id')->where('school_id', $schoolId)],
             'subject_id' => ['required', 'integer', Rule::exists('subjects', 'id')->where('school_id', $schoolId)],
             'assessment_name' => ['required', 'string', 'max:120'],
-            'assessment_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'assessment_date' => ['nullable', 'date', 'before_or_equal:'.SchoolClock::today()],
             'max_score' => ['required', 'numeric', 'gt:0', 'max:1000'],
             'students' => ['required', 'array', 'min:1'],
             'students.*.enrollment_id' => ['required', 'integer', 'distinct', Rule::exists('student_enrollments', 'id')->where('school_id', $schoolId)],

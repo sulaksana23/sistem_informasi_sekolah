@@ -15,8 +15,13 @@ use Illuminate\Http\Request;
  */
 class SetTenantContext
 {
-    /** Route yang jalan tanpa keanggotaan sekolah. */
-    private const EXCEPT_ROUTES = ['tenant.no-school', 'tenant.current.store'];
+    /**
+     * Route yang jalan tanpa keanggotaan sekolah. Profil akun milik sendiri
+     * hanya butuh `auth`: akun yang belum tergabung (hasil pendaftaran
+     * mandiri) tetap harus bisa mengganti nama/email dan kata sandinya
+     * tanpa menunggu admin sekolah.
+     */
+    private const EXCEPT_ROUTES = ['tenant.no-school', 'tenant.current.store', 'profile.*'];
 
     public function handle(Request $request, Closure $next)
     {

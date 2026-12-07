@@ -6,7 +6,9 @@ use App\Enums\SchoolRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Member\StoreMemberRequest;
 use App\Http\Requests\Member\UpdateMemberRequest;
+use App\Services\Invitation\InvitationService;
 use App\Services\Member\MemberService;
+use App\Services\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -16,7 +18,10 @@ class MemberController extends Controller
 {
     public function index(): Response
     {
-        return Inertia::render('member/pages/MemberIndex', MemberService::page());
+        return Inertia::render('member/pages/MemberIndex', [
+            ...MemberService::page(),
+            ...InvitationService::page(TenantContext::active()->requireSchoolId()),
+        ]);
     }
 
     public function store(StoreMemberRequest $request): RedirectResponse

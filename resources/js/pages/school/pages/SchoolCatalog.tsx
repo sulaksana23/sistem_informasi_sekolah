@@ -1,6 +1,6 @@
 import { router, useForm } from "@inertiajs/react";
 import { route } from "ziggy-js";
-import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Pencil, Plus, Search, Trash2, Archive } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,7 @@ import {
     SchoolPage,
     TableColumn,
 } from "@/components/common/SchoolShared";
+import StudentImportPanel from "@/pages/school/components/StudentImportPanel";
 type FormValue = string | number | boolean | null;
 type CatalogRow = Record<string, FormValue> & { id: number };
 type Props = {
@@ -59,6 +60,7 @@ export default function SchoolCatalog(props: Props) {
         row.name ?? row.student_number ?? row.employee_number ?? row.code ?? row.id,
     );
     return <SchoolPage title={props.title} description={props.description}>
+        {props.section === "students" && <StudentImportPanel />}
         <Panel title={editing ? "Ubah data" : "Tambah data"} description={editing ? "Perbarui data lalu simpan perubahan." : "Lengkapi kolom bertanda * untuk menambah data baru."}>
             <form onSubmit={submit} className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -77,14 +79,23 @@ export default function SchoolCatalog(props: Props) {
         </Panel>
         <Panel title="Daftar data" description={`${props.pagination.total} data tersimpan.`}
             actions={
-                <form role="search" onSubmit={submitSearch} className="flex gap-2">
-                    <Input aria-label="Cari data" placeholder="Cari…" value={search} maxLength={100}
-                        onChange={(event) => setSearch(event.currentTarget.value)} className="w-48" />
-                    <Button type="submit" variant="outline" size="sm" disabled={navigating}>
-                        <Search aria-hidden="true" />
-                        Cari
-                    </Button>
-                </form>
+                <div className="flex flex-wrap items-center gap-2">
+                    <form role="search" onSubmit={submitSearch} className="flex gap-2">
+                        <Input aria-label="Cari data" placeholder="Cari…" value={search} maxLength={100}
+                            onChange={(event) => setSearch(event.currentTarget.value)} className="w-48" />
+                        <Button type="submit" variant="outline" size="sm" disabled={navigating}>
+                            <Search aria-hidden="true" />
+                            Cari
+                        </Button>
+                    </form>
+                    {softDeleted && (
+                        <Button type="button" variant="outline" size="sm"
+                            onClick={() => router.get(route("school.catalog.archive", { section: props.section }))}>
+                            <Archive aria-hidden="true" />
+                            Arsip
+                        </Button>
+                    )}
+                </div>
             }>
             <Table>
                 <TableHeader>

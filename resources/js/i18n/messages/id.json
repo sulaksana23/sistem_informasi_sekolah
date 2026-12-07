@@ -1,0 +1,22 @@
+{
+  "COMMON.COLUMNS": "Kolom",
+  "COMMON.FILTERS": "Filter",
+  "COMMON.NO": "Tidak",
+  "COMMON.SEARCH_HERE": "Cari di sini...",
+  "COMMON.SELECT_DATE": "Pilih tanggal",
+  "COMMON.YES": "Ya",
+  "USER.MENU.PUBLIC_PROFILE": "Profil Publik",
+  "USER.MENU.MY_PROFILE": "Profil Saya",
+  "USER.MENU.MY_ACCOUNT": "Akun Saya",
+  "USER.MENU.GET_STARTED": "Mulai",
+  "USER.MENU.BILLING": "Tagihan",
+  "USER.MENU.SECURITY": "Keamanan",
+  "USER.MENU.MEMBERS_&_ROLES": "Anggota & Peran",
+  "USER.MENU.INTEGRATIONS": "Integrasi",
+  "USER.MENU.NOTIFICATIONS": "Notifikasi",
+  "USER.MENU.DEV_FORUM": "Forum Pengembang",
+  "USER.MENU.PAYMENT_&_SUBSCRIPTION_INFO": "Info pembayaran & langganan",
+  "USER.MENU.DARK_MODE": "Mode Gelap",
+  "USER.MENU.LOGOUT": "Keluar",
+  "USER.MENU.LANGUAGE": "Bahasa"
+}

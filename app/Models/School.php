@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'name', 'npsn', 'level', 'status', 'accreditation', 'address', 'phone',
     'email', 'website', 'headmaster_name', 'founded_year', 'description',
+    'grade_lock_after_days',
 ])]
 class School extends Model
 {
@@ -24,6 +25,7 @@ class School extends Model
         return [
             'level' => SchoolLevel::class,
             'status' => SchoolStatus::class,
+            'grade_lock_after_days' => 'integer',
         ];
     }
 }

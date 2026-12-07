@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Grade;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\School\StoreGradesRequest;
 use App\Services\Grade\GradeService;
+use App\Support\SchoolClock;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -17,7 +18,7 @@ class GradeController extends Controller
             'school_class_id' => ['nullable', 'integer', 'exists:school_classes,id'],
             'subject_id' => ['nullable', 'integer', 'exists:subjects,id'],
             'assessment_name' => ['nullable', 'string', 'max:120'],
-            'assessment_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'assessment_date' => ['nullable', 'date', 'before_or_equal:'.SchoolClock::today()],
             'max_score' => ['nullable', 'numeric', 'gt:0', 'max:1000'],
         ]);
 

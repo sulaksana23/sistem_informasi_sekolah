@@ -471,3 +471,37 @@ if [ -z "$APP_KEY_VAL" ]; then
   action "APP_KEY kosong, generate lewat artisan"
   ./docker.sh artisan key:generate --force
 fi
+
+# ==== 4. Nilai produksi yang aman =============================================
+# .env hasil wizard mewarisi nilai .env.example (APP_DEBUG=true, APP_ENV=local,
+# MAIL_MAILER=log, route contoh aktif). Server ini melayani pengguna sungguhan,
+# jadi nilai itu ditimpa di sini — kecuali operator sudah memilih lain sendiri
+# lewat variabel lingkungan DEPLOY_*.
+set_env() {
+  local key="$1" value="$2"
+  if grep -q "^${key}=" .env; then
+    sed -i.bak "s|^${key}=.*|${key}=${value}|" .env && rm -f .env.bak
+  else
+    echo "${key}=${value}" >> .env
+  fi
+}
+
+action "Menerapkan konfigurasi produksi"
+set_env "APP_ENV" "${DEPLOY_APP_ENV:-production}"
+set_env "APP_DEBUG" "${DEPLOY_APP_DEBUG:-false}"
+set_env "LOG_LEVEL" "${DEPLOY_LOG_LEVEL:-warning}"
+set_env "EXAMPLE_ENABLED" "false"
+# `set -e` menghentikan skrip bila `[ -n ... ] && cmd` gagal, jadi pakai if.
+if [ -n "${DEPLOY_MAIL_MAILER:-}" ]; then
+  set_env "MAIL_MAILER" "$DEPLOY_MAIL_MAILER"
+fi
+success "APP_ENV/APP_DEBUG/EXAMPLE_ENABLED sudah diset untuk produksi."
+
+if [ "${DEPLOY_MAIL_MAILER:-log}" = "log" ]; then
+  warn "MAIL_MAILER masih 'log': email reset kata sandi TIDAK terkirim."
+  warn "Set DEPLOY_MAIL_MAILER (smtp/resend dsb.) lalu jalankan ulang ./deploy.sh."
+fi
+
+# Cache konfigurasi supaya nilai .env baru benar-benar dipakai proses PHP-FPM.
+action "Membangun cache konfigurasi & route"
+./docker.sh artisan optimize || warn "artisan optimize gagal — periksa log container app."

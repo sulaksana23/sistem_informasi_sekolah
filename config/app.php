@@ -69,6 +69,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Zona Waktu Operasional Sekolah
+    |--------------------------------------------------------------------------
+    |
+    | Timestamp tetap disimpan dalam UTC, tetapi tanggal kalender yang dipakai
+    | pengguna (absensi harian, tanggal asesmen, "hari ini" di dasbor) mengikuti
+    | zona waktu sekolah. Ubah lewat APP_BUSINESS_TIMEZONE bila sekolah tidak
+    | memakai WIB.
+    |
+    */
+
+    'business_timezone' => env('APP_BUSINESS_TIMEZONE', 'Asia/Jakarta'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------
     |

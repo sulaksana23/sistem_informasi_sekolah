@@ -103,6 +103,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Verifikasi Email
+    |--------------------------------------------------------------------------
+    |
+    | Bila diaktifkan, akun harus memverifikasi email sebelum membuka area
+    | aplikasi (absensi, nilai, laporan). Default mati supaya instalasi lama
+    | dan lingkungan uji tidak berubah perilakunya.
+    |
+    */
+
+    'verification' => [
+        'required' => (bool) env('EMAIL_VERIFICATION_REQUIRED', false),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Password Confirmation Timeout
     |--------------------------------------------------------------------------
     |

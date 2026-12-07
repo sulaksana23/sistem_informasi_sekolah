@@ -35,6 +35,7 @@ class UpdateSchoolProfileRequest extends FormRequest
             'headmaster_name' => ['nullable', 'string', 'max:150'],
             'founded_year' => ['nullable', 'integer', 'min:1800', 'max:'.now()->year],
             'description' => ['nullable', 'string', 'max:2000'],
+            'grade_lock_after_days' => ['nullable', 'integer', 'min:1', 'max:365'],
         ];
     }
 
@@ -47,6 +48,8 @@ class UpdateSchoolProfileRequest extends FormRequest
             'npsn.unique' => 'NPSN sudah terdaftar pada sekolah lain.',
             'website.url' => 'Alamat situs harus berupa URL valid (mis. https://sekolah.sch.id).',
             'founded_year.max' => 'Tahun berdiri tidak boleh melewati tahun ini.',
+            'grade_lock_after_days.min' => 'Batas koreksi nilai minimal 1 hari. Kosongkan untuk menonaktifkan kunci.',
+            'grade_lock_after_days.max' => 'Batas koreksi nilai maksimal 365 hari.',
         ];
     }
 }

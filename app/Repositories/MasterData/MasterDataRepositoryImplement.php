@@ -9,6 +9,7 @@ use App\Models\Attendance;
 use App\Models\Grade;
 use App\Models\School;
 use App\Models\SchoolClass;
+use App\Models\SchoolMembership;
 use App\Models\Student;
 use App\Models\StudentEnrollment;
 use App\Models\Subject;
@@ -16,10 +17,13 @@ use App\Models\Teacher;
 use App\Models\TeacherAssignment;
 use App\Models\User;
 use App\Services\Tenancy\TenantContext;
+use App\Support\SchoolClock;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Itmm\EasyRepository\Implementations\Eloquent;
 
 class MasterDataRepositoryImplement extends Eloquent implements MasterDataRepository
@@ -58,6 +62,84 @@ class MasterDataRepositoryImplement extends Eloquent implements MasterDataReposi
         return $page;
     }
 
+    public function catalogArchivePage(string $section, ?string $search, int $perPage): LengthAwarePaginator
+    {
+        abort_unless(in_array($section, ['students', 'teachers'], true), 404);
+        $page = $this->catalogQuery($section, $search)->onlyTrashed()->paginate($perPage)->withQueryString();
+        $mapper = $this->catalogMapper($section);
+        $page->setCollection($page->getCollection()->map(fn ($row) => [
+            ...$mapper($row),
+            'deleted_at' => $row->deleted_at?->format('Y-m-d H:i'),
+        ]));
+
+        return $page;
+    }
+
+    public function restoreCatalog(string $section, int $id): void
+    {
+        abort_unless(in_array($section, ['students', 'teachers'], true), 404);
+        $model = self::CATALOGS[$section];
+        $record = $model::onlyTrashed()->findOrFail($id);
+
+        // Akun guru yang keanggotaannya sudah dicabut tidak lagi sah untuk
+        // ditautkan; pulihkan profilnya tanpa akun alih-alih menolak restore.
+        if ($section === 'teachers' && $record->user_id !== null) {
+            $stillMember = SchoolMembership::query()
+                ->where('school_id', $record->school_id)
+                ->where('user_id', $record->user_id)
+                ->where('role', SchoolRole::TEACHER->value)
+                ->exists();
+            if (! $stillMember) {
+                $record->user_id = null;
+            }
+        }
+
+        try {
+            DB::transaction(fn () => $record->restore());
+        } catch (QueryException) {
+            throw ValidationException::withMessages(['record' => $section === 'students'
+                ? 'Siswa tidak dapat dipulihkan karena NIS atau NISN-nya sudah dipakai data lain. Ubah nomor data yang aktif terlebih dahulu.'
+                : 'Guru tidak dapat dipulihkan karena NIP atau akun login-nya sudah dipakai data lain. Ubah data yang aktif terlebih dahulu.']);
+        }
+    }
+
+    public function studentsForExport(): iterable
+    {
+        foreach (Student::query()->orderBy('student_number')->cursor() as $student) {
+            yield [
+                $student->student_number,
+                $student->nisn,
+                $student->name,
+                $student->gender->value,
+                $student->birth_date?->format('Y-m-d'),
+                $student->phone,
+                $student->address,
+                $student->status->value,
+            ];
+        }
+    }
+
+    public function existingStudentNumbers(array $numbers): array
+    {
+        return Student::query()->whereIn('student_number', $numbers)->pluck('student_number')->all();
+    }
+
+    public function existingStudentNisn(array $numbers): array
+    {
+        return Student::query()->whereIn('nisn', $numbers)->whereNotNull('nisn')->pluck('nisn')->all();
+    }
+
+    public function insertStudents(array $rows): int
+    {
+        return DB::transaction(function () use ($rows) {
+            foreach ($rows as $row) {
+                Student::query()->create($row);
+            }
+
+            return count($rows);
+        });
+    }
+
     private function catalogQuery(string $section, ?string $search): Builder
     {
         $term = $search === null || trim($search) === '' ? null : '%'.addcslashes(trim($search), '%_\\').'%';
@@ -68,7 +150,7 @@ class MasterDataRepositoryImplement extends Eloquent implements MasterDataReposi
         });
 
         return match ($section) {
-            'students' => Student::query()->when($term, $like(['student_number', 'nisn', 'name']))->orderBy('student_number'),
+            'students' => Student::query()->with('user:id,name')->when($term, $like(['student_number', 'nisn', 'name']))->orderBy('student_number'),
             'teachers' => Teacher::query()->with('user')->when($term, $like(['employee_number', 'name', 'email']))->orderBy('employee_number'),
             'classes' => SchoolClass::query()->with('homeroomTeacher')->when($term, $like(['name', 'section']))->orderBy('grade_level')->orderBy('section'),
             'subjects' => Subject::query()->when($term, $like(['code', 'name']))->orderBy('name'),
@@ -80,7 +162,8 @@ class MasterDataRepositoryImplement extends Eloquent implements MasterDataReposi
     {
         return match ($section) {
             'students' => fn (Student $row) => [
-                'id' => $row->id, 'student_number' => $row->student_number, 'nisn' => $row->nisn,
+                'id' => $row->id, 'user_id' => $row->user_id, 'user_name' => $row->user?->name,
+                'student_number' => $row->student_number, 'nisn' => $row->nisn,
                 'name' => $row->name, 'gender' => $row->gender->value, 'gender_label' => $row->gender->label(),
                 'birth_date' => $row->birth_date?->format('Y-m-d'), 'phone' => $row->phone, 'address' => $row->address,
                 'status' => $row->status->value, 'status_label' => $row->status->label(),
@@ -108,12 +191,18 @@ class MasterDataRepositoryImplement extends Eloquent implements MasterDataReposi
 
     public function catalogOptions(): array
     {
+        $schoolId = TenantContext::active()->schoolId();
+
         return [
             'teachers' => Teacher::query()->where('status', 'active')->orderBy('name')->get()
                 ->map(fn (Teacher $row) => ['value' => $row->id, 'label' => "{$row->employee_number} · {$row->name}"])->all(),
             // Daftar akun yang menjadi anggota peran teacher pada sekolah aktif.
             'teacher_users' => User::query()->whereHas('memberships', fn ($q) => $q
-                ->where('school_id', TenantContext::active()->schoolId())->where('role', SchoolRole::TEACHER->value))
+                ->where('school_id', $schoolId)->where('role', SchoolRole::TEACHER->value))
+                ->orderBy('name')->get()
+                ->map(fn (User $row) => ['value' => $row->id, 'label' => "{$row->name} · {$row->email}"])->all(),
+            // Semua anggota sekolah, dipakai untuk menautkan akun portal siswa/wali.
+            'members' => User::query()->whereHas('memberships', fn ($q) => $q->where('school_id', $schoolId))
                 ->orderBy('name')->get()
                 ->map(fn (User $row) => ['value' => $row->id, 'label' => "{$row->name} · {$row->email}"])->all(),
         ];
@@ -139,6 +228,7 @@ class MasterDataRepositoryImplement extends Eloquent implements MasterDataReposi
             'accreditation' => $school->accreditation,
             'founded_year' => $school->founded_year === null ? null : (int) $school->founded_year,
             'description' => $school->description,
+            'grade_lock_after_days' => $school->grade_lock_after_days,
             'created_at' => $school->created_at?->format('Y-m-d'),
             'member_count' => $school->memberships()->count(),
             'student_count' => Student::query()->count(),
@@ -205,7 +295,7 @@ class MasterDataRepositoryImplement extends Eloquent implements MasterDataReposi
     {
         $yearId ??= AcademicYear::query()->where('is_active', true)->value('id');
         $enrollments = StudentEnrollment::query()->when($yearId, fn ($q) => $q->where('academic_year_id', $yearId)->where('status', 'active'));
-        $attendance = Attendance::query()->whereDate('attendance_date', now()->toDateString())
+        $attendance = Attendance::query()->whereDate('attendance_date', SchoolClock::today())
             ->whereHas('enrollment', fn ($q) => $q->when($yearId, fn ($inner) => $inner->where('academic_year_id', $yearId)));
 
         return [

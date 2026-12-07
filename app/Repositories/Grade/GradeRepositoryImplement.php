@@ -113,6 +113,13 @@ class GradeRepositoryImplement extends Eloquent implements GradeRepository
     public function saveGrades(array $data, int $userId): void
     {
         DB::transaction(function () use ($data, $userId) {
+            // max_score adalah milik ASESMEN (kelas + mapel + nama asesmen),
+            // bukan milik baris siswa. Menyimpan ulang daftar nilai dengan
+            // nilai maksimum baru harus ikut memperbarui baris yang tidak
+            // dikirim dengan skor (mis. siswa yang belum dinilai atau dikosongkan),
+            // supaya satu asesmen tidak menyimpan dua skala berbeda.
+            $this->syncAssessmentMaxScore($data, $userId);
+
             foreach ($data['students'] as $row) {
                 $score = $row['score'] ?? null;
                 if ($score === null || $score === '') {
@@ -132,6 +139,32 @@ class GradeRepositoryImplement extends Eloquent implements GradeRepository
                 $this->audit($userId, $old === null ? 'created' : 'updated', 'grade', $record->id, $old, $new);
             }
         });
+    }
+
+    /** Samakan max_score seluruh baris asesmen yang sama, dengan jejak audit. */
+    private function syncAssessmentMaxScore(array $data, int $userId): void
+    {
+        $maxScore = (float) $data['max_score'];
+        $enrollmentIds = collect($data['students'])->pluck('enrollment_id')->map(fn ($id) => (int) $id)->all();
+
+        $existing = Grade::query()
+            ->whereIn('student_enrollment_id', $enrollmentIds)
+            ->where('subject_id', $data['subject_id'])
+            ->where('assessment_name', $data['assessment_name'])
+            ->get()
+            ->filter(fn (Grade $grade) => $grade->max_score === null || round((float) $grade->max_score, 2) !== round($maxScore, 2));
+
+        foreach ($existing as $grade) {
+            $old = $this->gradeSnapshot($grade);
+            $grade->max_score = $maxScore;
+            if ($grade->score !== null && (float) $grade->score > $maxScore) {
+                // Nilai lama di atas skala baru: skala tetap disamakan, nilai
+                // dibiarkan dan ditandai lewat catatan agar guru meninjau ulang.
+                $grade->note = trim(($grade->note ? $grade->note.' ' : '').'[perlu ditinjau: nilai di atas maksimum baru]');
+            }
+            $grade->save();
+            $this->audit($userId, 'updated', 'grade', $grade->id, $old, $this->gradeSnapshot($grade));
+        }
     }
 
     private function gradeSnapshot(Grade $grade): array

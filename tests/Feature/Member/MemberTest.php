@@ -23,7 +23,7 @@ class MemberTest extends TestCase
         $admin = $this->memberOf($school);
 
         $this->actingAs($admin)->get(route('school.members.index'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('member/pages/MemberIndex')->has('members', 1)->has('roles', 3)
+            ->component('member/pages/MemberIndex')->has('members', 1)->has('roles', 4)
             ->where('auth.permissions', fn ($permissions) => collect($permissions)->pluck('permission_name')->contains('school.members')));
 
         $this->actingAs($this->memberOf($school, SchoolRole::STAFF))->get(route('school.members.index'))->assertForbidden();

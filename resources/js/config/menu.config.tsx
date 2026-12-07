@@ -1,4 +1,4 @@
-import { LayoutGrid, Component, Package, Settings, UsersRound, BookOpenCheck, CalendarCheck2, ClipboardList, UserRoundCog, Database, UserPlus, Building2, ShieldCheck, History } from "lucide-react";
+import { LayoutGrid, Component, Package, Settings, UsersRound, BookOpenCheck, CalendarCheck2, ClipboardList, UserRoundCog, Database, UserPlus, Building2, ShieldCheck, History, CalendarDays, CalendarClock, GraduationCap } from "lucide-react";
 import { type MenuConfig } from "./types";
 import { route } from "ziggy-js";
 
@@ -52,9 +52,13 @@ export const MENU_SIDEBAR: MenuConfig = [
     { title: "Tahun Ajaran", icon: CalendarCheck2, path: route("school.academic-years.index", undefined, false), permission: "school.manage" },
     { title: "Penempatan Siswa", icon: UserPlus, path: route("school.enrollments.index", undefined, false), permission: "school.manage" },
     { title: "Penugasan Guru", icon: ClipboardList, path: route("school.teacher-assignments.index", undefined, false), permission: "school.manage" },
+    { title: "Kalender Akademik", icon: CalendarDays, path: route("school.academic-calendar.index", undefined, false), permission: "school.manage" },
+    { title: "Jadwal Pelajaran", icon: CalendarClock, path: route("school.schedules.index", undefined, false), permission: "school.manage" },
     { heading: "Akademik" },
     { title: "Absensi", icon: CalendarCheck2, path: route("school.attendance.index", undefined, false), permission: "school.academic" },
     { title: "Input Nilai", icon: ClipboardList, path: route("school.grades.index", undefined, false), permission: "school.academic" },
     { title: "Laporan", icon: BookOpenCheck, path: route("school.reports.index", undefined, false), permission: "school.report" },
     { title: "Riwayat Perubahan", icon: History, path: route("school.audit-logs.index", undefined, false), permission: "school.manage" },
+    { heading: "Portal" },
+    { title: "Portal Siswa", icon: GraduationCap, path: route("portal.index", undefined, false) },
 ];

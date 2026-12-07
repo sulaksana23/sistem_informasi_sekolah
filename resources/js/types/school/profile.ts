@@ -20,6 +20,7 @@ export interface SchoolProfile {
     headmaster_name: string | null;
     founded_year: number | null;
     description: string | null;
+    grade_lock_after_days: number | null;
     created_at: string | null;
     member_count: number;
     student_count: number;
@@ -40,4 +41,5 @@ export interface SchoolProfileFormData {
     headmaster_name: string;
     founded_year: string;
     description: string;
+    grade_lock_after_days: string;
 }

@@ -1,4 +1,10 @@
 {
+  "COMMON.COLUMNS": "列",
+  "COMMON.FILTERS": "筛选",
+  "COMMON.NO": "否",
+  "COMMON.SEARCH_HERE": "在此搜索...",
+  "COMMON.SELECT_DATE": "选择日期",
+  "COMMON.YES": "是",
   "USER.MENU.PUBLIC_PROFILE": "公开资料",
   "USER.MENU.MY_PROFILE": "我的个人资料",
   "USER.MENU.MY_ACCOUNT": "我的帳戶",

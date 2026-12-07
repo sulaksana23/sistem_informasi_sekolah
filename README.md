@@ -69,14 +69,16 @@ bersifat sementara dan perlu disahkan sebelum memakai data nyata — lihat
 - Halaman depan publik `/` (tanpa login): profil dan angka agregat satu sekolah, dipilih lewat
   `LANDING_SCHOOL_ID` atau sekolah pertama bila kosong.
 - Profil akun `/profile`: lihat keanggotaan di semua sekolah, ubah nama/email, ganti password
-  (butuh password lama).
+  (butuh password lama). Tersedia juga untuk akun yang belum tergabung di sekolah mana pun.
 
 **Tenant & akses**
 
 - Pemilih sekolah aktif; konteks sekolah dibentuk ulang pada setiap request.
-- Peran per sekolah: `admin`, `staff`, `teacher`.
-- Permission dihitung dari peran sekolah aktif: `school.manage`, `school.academic`, `school.report`.
+- Peran per sekolah: `admin`, `staff`, `teacher`, `guardian` (wali/siswa, hanya portal baca-saja).
+- Permission dihitung dari peran sekolah aktif: `school.manage`, `school.academic`, `school.report`, `school.members`.
 - Halaman `/no-school` untuk akun yang belum tergabung di sekolah mana pun.
+- Undangan anggota via email: admin mengirim undangan ke alamat mana pun; penerima masuk atau mendaftar dengan email yang sama lalu menerima keanggotaan otomatis. Tautan berlaku `SCHOOL_INVITATION_EXPIRY_DAYS` hari (default 7), sekali pakai, dan dapat dibatalkan.
+- Verifikasi email opsional (`EMAIL_VERIFICATION_REQUIRED=true`): bila aktif, area sekolah menuntut email terverifikasi; halaman verifikasi menyediakan kirim ulang tautan.
 
 **Master data**
 
@@ -86,19 +88,30 @@ bersifat sementara dan perlu disahkan sebelum memakai data nyata — lihat
 - Kelas: tingkat, rombel, wali kelas — unik per sekolah.
 - Mata pelajaran: kode dan nama — unik per sekolah.
 - Tahun ajaran: periode dan satu tahun ajaran aktif per sekolah.
+- Arsip siswa/guru: data yang dihapus dapat dilihat dan dipulihkan; nomor uniknya diambil kembali saat restore dan ditolak dengan pesan jelas bila nomor itu sudah dipakai data aktif.
+- Impor/ekspor CSV siswa: unduh template, impor massal (maks. 1.000 baris) dengan validasi per baris dan normalisasi L/P, status, serta tanggal; ekspor seluruh siswa (tanpa arsip) aman dari formula injection.
 
 **Akademik**
 
 - Penempatan siswa: satu siswa satu kelas per tahun ajaran.
 - Penugasan guru: kombinasi guru × kelas × mapel × tahun ajaran.
+- Kalender akademik: hari libur, ujian, kegiatan, dan rapat per tahun ajaran.
+- Jadwal pelajaran: kelas × mapel × guru × hari × jam, dengan penolakan bentrokan jam kelas maupun guru.
 - Absensi harian: hadir, sakit, izin, alpa; menyimpan ulang memperbarui catatan.
 - Nilai per asesmen dengan nilai maksimum yang bisa diatur.
+- Kebijakan kunci nilai per sekolah (`grade_lock_after_days`): setelah N hari sejak tanggal asesmen guru tidak dapat mengoreksi; admin/tata usaha tetap dapat mengoreksi dan setiap perubahan tercatat di audit log. Kosong = tanpa kunci.
 - Laporan akademik: filter tahun ajaran/kelas, cetak, dan unduh CSV.
 - Data yang sudah dipakai absensi/nilai tidak bisa dihapus.
+
+**Portal siswa/wali**
+
+- Akun anggota dapat ditautkan ke satu baris siswa (kolom “Akun portal” di Data Siswa) dengan peran `guardian`.
+- Portal `/portal` menampilkan identitas siswa, ringkasan kehadiran, rata-rata nilai per mapel, dan jadwal kelas — hanya untuk siswa yang tertaut ke akun tersebut, read-only.
 
 **Lainnya**
 
 - Autentikasi: login, register, logout, remember me, throttling login/register.
+- Antarmuka multibahasa (Indonesia, Inggris, Arab, Prancis, Mandarin) lewat pemilih bahasa di menu akun; cakupan terjemahan masih bertahap.
 - Modul contoh (`/example/*`) sebagai referensi pola; matikan dengan `EXAMPLE_ENABLED=false`.
 - Docker Compose siap pakai: app (PHP-FPM), nginx, node, MariaDB.
 
@@ -185,17 +198,20 @@ dengan foreign key ke `schools` dan dijaga global scope model.
 
 Peran melekat pada **keanggotaan per sekolah**, bukan pada akun.
 
-| Kemampuan | `admin` | `staff` | `teacher` |
-|---|:--:|:--:|:--:|
-| Lihat profil sekolah | ✅ | ✅ | ✅ |
-| Kelola profil sekolah | ✅ | ✅ | — |
-| Master data (siswa, guru, kelas, mapel, tahun ajaran) | ✅ | ✅ | — |
-| Penempatan siswa & penugasan guru | ✅ | ✅ | — |
-| Absensi | ✅ | ✅ | ✅ (kelas yang ditugaskan) |
-| Nilai | ✅ | ✅ | ✅ (pasangan kelas–mapel yang ditugaskan) |
-| Laporan akademik | ✅ | ✅ | — |
+| Kemampuan | `admin` | `staff` | `teacher` | `guardian` |
+|---|:--:|:--:|:--:|:--:|
+| Lihat profil sekolah | ✅ | ✅ | ✅ | ✅ |
+| Kelola profil sekolah | ✅ | ✅ | — | — |
+| Master data (siswa, guru, kelas, mapel, tahun ajaran) | ✅ | ✅ | — | — |
+| Penempatan siswa & penugasan guru | ✅ | ✅ | — | — |
+| Kalender akademik & jadwal pelajaran | ✅ | ✅ | — | — |
+| Absensi | ✅ | ✅ | ✅ (kelas yang ditugaskan) | — |
+| Nilai | ✅ | ✅ | ✅ (pasangan kelas–mapel yang ditugaskan) | — |
+| Laporan akademik | ✅ | ✅ | — | — |
+| Portal siswa (data siswa yang tertaut) | ✅ | ✅ | ✅ | ✅ |
+| Undangan & kelola anggota | ✅ | — | — | — |
 
-Gate yang dipakai route: `school.manage`, `school.academic`, `school.report`.
+Gate yang dipakai route: `school.manage`, `school.academic`, `school.report`, `school.members` (khusus admin).
 
 ---
 
@@ -206,7 +222,7 @@ Gate yang dipakai route: `school.manage`, `school.academic`, `school.report`.
 | Backend | PHP 8.4, Laravel 13, `inertiajs/inertia-laravel` v2, `itmm/easy-repository`, Ziggy |
 | Frontend | React 19, TypeScript 5.9 (strict), Inertia.js v2, Vite 8, Tailwind CSS v4 |
 | Data & tabel | TanStack Query v5, TanStack Table v8, Radix UI / Base UI, Recharts |
-| UI & i18n | `lucide-react`, `sonner`, `react-intl`, `date-fns` |
+| UI & i18n | `lucide-react`, `sonner`, `react-intl` (id/en/ar/fr/zh, switcher di menu user), `date-fns` |
 | Database | MariaDB |
 | Infrastruktur | Docker Compose (app PHP-FPM, nginx, node, mariadb) |
 | Kualitas kode | PHPUnit 12, Laravel Pint, `tsc --noEmit` |
@@ -229,7 +245,8 @@ Gate yang dipakai route: `school.manage`, `school.academic`, `school.report`.
 │   ├── Models/Concerns/         # BelongsToTenant (global scope school_id)
 │   ├── Providers/               # binding repository + definisi Gate
 │   ├── Repositories/            # implementasi itmm/easy-repository (satu per modul)
-│   └── Services/                # satu service per modul (lihat Controllers di atas)
+│   ├── Services/                # satu service per modul (lihat Controllers di atas)
+│   └── Support/                 # SchoolClock: tanggal operasional per zona waktu sekolah
 ├── config/landing.php           # sekolah yang ditampilkan di halaman depan publik
 ├── database/migrations/         # skema + migrasi tenantisasi
 ├── docs/
@@ -254,7 +271,7 @@ Gate yang dipakai route: `school.manage`, `school.academic`, `school.report`.
 ### Prasyarat
 
 - Docker + Docker Compose v2.20 atau lebih baru
-- Port host yang bebas: `8084` (app), `5174` (Vite), `3308` (MariaDB) — dapat diubah di `.env`
+- Port host yang bebas: `8081` (app), `5174` (Vite), `3308` (MariaDB) — dapat diubah di `.env`
 
 ### Langkah
 
@@ -272,7 +289,7 @@ cp .env.example .env
 ./docker.sh npm install
 ```
 
-Aplikasi tersedia di **http://localhost:8084**.
+Aplikasi tersedia di **http://localhost:8081**.
 
 Untuk membangun ulang aset saat pengembangan:
 
@@ -333,6 +350,19 @@ Catatan:
 | Code style PHP | `docker exec sistem-informasi-sekolah-app vendor/bin/pint` |
 | Type-check frontend | `docker exec sistem-informasi-sekolah-node npx tsc --noEmit` |
 | Daftar route | `./docker.sh artisan route:list --except-vendor` |
+| Cadangan basis data | `./scripts/backup.sh` |
+
+### Cadangan basis data
+
+`scripts/backup.sh` menulis satu berkas `storage/backups/school-<db>-<waktu>.sql.gz` memakai
+`mariadb-dump --single-transaction`, memeriksa integritas gzip, lalu menghapus cadangan terlama
+setelah `BACKUP_RETENTION` berkas (default 14). Jadwalkan lewat cron host:
+
+```bash
+0 2 * * * cd /path/ke/proyek && ./scripts/backup.sh >> storage/logs/backup.log 2>&1
+```
+
+Salin hasilnya ke luar server untuk produksi; folder `storage/backups` tidak masuk repositori.
 
 ---
 
@@ -349,9 +379,12 @@ docker exec sistem-informasi-sekolah-app vendor/bin/pint
 docker exec sistem-informasi-sekolah-node npx tsc --noEmit
 ```
 
-62 test fitur mencakup auth & reset kata sandi, halaman depan publik (`Landing`), profil akun
-(`Profile`), master data, penempatan/penugasan, absensi, nilai, laporan, kelola anggota, dan audit
-log. Fokus khusus ada pada isolasi tenant dan otorisasi route
+136 test fitur mencakup auth & reset kata sandi, verifikasi email, undangan anggota, halaman depan
+publik (`Landing`), profil akun (`Profile`, termasuk akun tanpa keanggotaan), master data,
+arsip/pulihkan siswa-guru, impor/ekspor CSV siswa, penempatan/penugasan, kalender akademik, jadwal
+pelajaran, absensi, nilai (+ kunci nilai), laporan, portal siswa, kelola anggota, dan audit
+log — termasuk tanggal operasional (`BusinessDateTest`), pemakaian ulang nomor unik
+(`UniqueNumberReuseTest`), dan skala nilai per asesmen (`GradeAssessmentScaleTest`). Fokus khusus ada pada isolasi tenant dan otorisasi route
 (`tests/Feature/School/TenantIsolationTest.php`): data sekolah lain tidak dapat dijangkau, guru
 tidak dapat membuka route manajemen, dan akun tanpa keanggotaan diarahkan ke `/no-school`.
 
@@ -370,8 +403,15 @@ tidak dapat membuka route manajemen, dan akun tanpa keanggotaan diarahkan ke `/n
 - **Tanpa peran dari input publik.** Role tidak diterima dari form register maupun request biasa.
 - **Proteksi umum.** Password di-hash, CSRF aktif, sesi diregenerasi saat login, login/register
   dibatasi 5 percobaan per menit, ganti sekolah 10 per menit.
+- **Zona waktu.** Timestamp disimpan UTC, tetapi tanggal operasional (absensi, tanggal asesmen,
+  angka "hari ini" di dasbor) mengikuti `APP_BUSINESS_TIMEZONE` (default `Asia/Jakarta`) lewat
+  `App\Support\SchoolClock`. Jadi pukul 06:30 WIB tanggal 5 sudah bisa mengisi absensi tanggal 5.
+- **Nomor unik setelah hapus.** NIS/NISN/NIP dilepas saat siswa/guru di-soft delete (kolom
+  `unique_owner` + unique index), sehingga nomor bisa dipakai lagi tanpa kehilangan riwayat; dua
+  record hidup dengan nomor sama tetap ditolak database.
 
-Untuk produksi: aktifkan HTTPS, backup rutin, batasi akses server, dan set `EXAMPLE_ENABLED=false`.
+Untuk produksi: aktifkan HTTPS, backup rutin, batasi akses server, set `EXAMPLE_ENABLED=false`,
+serta `APP_DEBUG=false` + `APP_ENV=production`.
 
 ---
 

@@ -1,4 +1,10 @@
 {
+  "COMMON.COLUMNS": "الأعمدة",
+  "COMMON.FILTERS": "عوامل التصفية",
+  "COMMON.NO": "لا",
+  "COMMON.SEARCH_HERE": "ابحث هنا...",
+  "COMMON.SELECT_DATE": "اختر التاريخ",
+  "COMMON.YES": "نعم",
   "USER.MENU.PUBLIC_PROFILE": "الملف الشخصي العام",
   "USER.MENU.MY_PROFILE": "الملف الشخصي الخاص بي",
   "USER.MENU.MY_ACCOUNT": "حسابي",

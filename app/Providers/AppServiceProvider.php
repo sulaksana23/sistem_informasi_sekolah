@@ -8,18 +8,26 @@ use App\Repositories\Attendance\AttendanceRepository;
 use App\Repositories\Attendance\AttendanceRepositoryImplement;
 use App\Repositories\AuditLog\AuditLogRepository;
 use App\Repositories\AuditLog\AuditLogRepositoryImplement;
+use App\Repositories\Calendar\CalendarRepository;
+use App\Repositories\Calendar\CalendarRepositoryImplement;
 use App\Repositories\Enrollment\EnrollmentRepository;
 use App\Repositories\Enrollment\EnrollmentRepositoryImplement;
 use App\Repositories\Grade\GradeRepository;
 use App\Repositories\Grade\GradeRepositoryImplement;
+use App\Repositories\Invitation\InvitationRepository;
+use App\Repositories\Invitation\InvitationRepositoryImplement;
 use App\Repositories\Landing\LandingRepository;
 use App\Repositories\Landing\LandingRepositoryImplement;
 use App\Repositories\MasterData\MasterDataRepository;
 use App\Repositories\MasterData\MasterDataRepositoryImplement;
 use App\Repositories\Member\MemberRepository;
 use App\Repositories\Member\MemberRepositoryImplement;
+use App\Repositories\Portal\PortalRepository;
+use App\Repositories\Portal\PortalRepositoryImplement;
 use App\Repositories\Report\ReportRepository;
 use App\Repositories\Report\ReportRepositoryImplement;
+use App\Repositories\Schedule\ScheduleRepository;
+use App\Repositories\Schedule\ScheduleRepositoryImplement;
 use App\Repositories\TeacherAssignment\TeacherAssignmentRepository;
 use App\Repositories\TeacherAssignment\TeacherAssignmentRepositoryImplement;
 use App\Repositories\Tenant\TenantRepository;
@@ -45,6 +53,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(MemberRepository::class, MemberRepositoryImplement::class);
         $this->app->bind(AuditLogRepository::class, AuditLogRepositoryImplement::class);
         $this->app->bind(LandingRepository::class, LandingRepositoryImplement::class);
+        $this->app->bind(InvitationRepository::class, InvitationRepositoryImplement::class);
+        $this->app->bind(CalendarRepository::class, CalendarRepositoryImplement::class);
+        $this->app->bind(ScheduleRepository::class, ScheduleRepositoryImplement::class);
+        $this->app->bind(PortalRepository::class, PortalRepositoryImplement::class);
     }
 
     /**

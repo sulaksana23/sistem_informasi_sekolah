@@ -2,8 +2,13 @@
 
 namespace App\Services\Grade;
 
+use App\Enums\SchoolRole;
+use App\Models\School;
 use App\Models\User;
 use App\Repositories\Grade\GradeRepository;
+use App\Services\Tenancy\TenantContext;
+use App\Support\SchoolClock;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Itmm\EasyRepository\Service;
 
@@ -28,12 +33,17 @@ class GradeServiceImplement extends Service
         $assessment = trim((string) ($filters['assessment_name'] ?? 'Penilaian 1')) ?: 'Penilaian 1';
         $roster = $classId && $yearId && $subjectId ? $this->mainRepository->gradeRoster($classId, $yearId, $subjectId, $assessment) : [];
         $maxScore = $filters['max_score'] ?? ($roster[0]['max_score'] ?? 100);
+        $assessmentDate = $filters['assessment_date'] ?? SchoolClock::today();
 
         return [
             'years' => $years, 'classes' => $classes, 'subjects' => $subjects,
             'selected_year' => $yearId ?: null, 'selected_class' => $classId ?: null, 'selected_subject' => $subjectId ?: null,
-            'assessment_name' => $assessment, 'assessment_date' => $filters['assessment_date'] ?? now()->toDateString(),
+            'assessment_name' => $assessment, 'assessment_date' => $assessmentDate,
             'max_score' => $maxScore, 'students' => $roster,
+            'grade_lock' => [
+                'days' => $this->lockAfterDays(),
+                'locked' => $this->isLocked($assessmentDate) && ! $this->canOverrideLock(),
+            ],
         ];
     }
 
@@ -43,6 +53,17 @@ class GradeServiceImplement extends Service
         $yearId = (int) $data['academic_year_id'];
         $subjectId = (int) $data['subject_id'];
         abort_unless($this->mainRepository->teacherCanAccess($user, $classId, $yearId, $subjectId), 403);
+
+        // Kebijakan kunci nilai sekolah: guru tidak dapat mengoreksi nilai
+        // setelah batas hari terlewati. Admin/tata usaha tetap dapat
+        // mengoreksi, dan setiap penyimpanan tercatat di audit log.
+        if ($this->isLocked($data['assessment_date']) && ! $this->canOverrideLock()) {
+            $days = $this->lockAfterDays();
+            throw ValidationException::withMessages([
+                'students' => "Nilai untuk asesmen ini sudah dikunci ({$days} hari setelah tanggal asesmen). Hubungi administrator sekolah untuk koreksi.",
+            ]);
+        }
+
         foreach ($data['students'] as $row) {
             if (isset($row['score']) && $row['score'] !== '' && (float) $row['score'] > (float) $data['max_score']) {
                 throw ValidationException::withMessages(['students' => 'Nilai siswa tidak boleh melebihi nilai maksimum.']);
@@ -64,6 +85,31 @@ class GradeServiceImplement extends Service
         return collect($this->mainRepository->catalogRecords('academic-years'))->map(fn ($row) => [
             'value' => $row['id'], 'label' => $row['name'], 'active' => $row['is_active'],
         ])->all();
+    }
+
+    /** Batas koreksi nilai (hari) untuk sekolah aktif; null = tanpa kunci. */
+    private function lockAfterDays(): ?int
+    {
+        $schoolId = TenantContext::active()->schoolId();
+
+        return $schoolId === null
+            ? null
+            : School::query()->whereKey($schoolId)->value('grade_lock_after_days');
+    }
+
+    private function isLocked(string $assessmentDate): bool
+    {
+        $days = $this->lockAfterDays();
+        if ($days === null) {
+            return false;
+        }
+
+        return SchoolClock::today() > Carbon::parse($assessmentDate)->addDays($days)->toDateString();
+    }
+
+    private function canOverrideLock(): bool
+    {
+        return in_array(TenantContext::active()->role(), [SchoolRole::ADMIN, SchoolRole::STAFF], true);
     }
 
     private function activeYearId(array $years): ?int

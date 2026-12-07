@@ -1,5 +1,5 @@
 import { router, useForm, usePage } from "@inertiajs/react";
-import { Trash2, UserPlus } from "lucide-react";
+import { MailPlus, Trash2, UserPlus, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { route } from "ziggy-js";
 import { Button } from "@/components/ui/button";
@@ -24,17 +24,40 @@ type Member = {
     id: number; user_id: number; name: string | null; email: string | null;
     role: string; role_label: string; joined_at: string | null;
 };
-type Props = { members: Member[]; roles: SelectOption[] };
+type Invitation = {
+    id: number; email: string; role: string; role_label: string;
+    invited_by: string | null; expires_at: string | null;
+};
+type Props = { members: Member[]; roles: SelectOption[]; invitations: Invitation[]; expiry_days: number };
 
-export default function MemberIndex({ members, roles }: Props) {
+export default function MemberIndex({ members, roles, invitations, expiry_days }: Props) {
     const { auth } = usePage<PageProps>().props;
     const form = useForm({ email: "", role: "teacher" });
+    const inviteForm = useForm({ email: "", role: "teacher" });
     const [removing, setRemoving] = useState<Member | null>(null);
+    const [revoking, setRevoking] = useState<Invitation | null>(null);
     const [busyId, setBusyId] = useState<number | null>(null);
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
         form.post(route("school.members.store"), { preserveScroll: true, onSuccess: () => form.reset("email") });
+    };
+
+    const sendInvitation = (event: FormEvent) => {
+        event.preventDefault();
+        inviteForm.post(route("school.members.invitations.store"), {
+            preserveScroll: true,
+            onSuccess: () => inviteForm.reset("email"),
+        });
+    };
+
+    const confirmRevoke = () => {
+        if (!revoking) return;
+        router.delete(route("school.members.invitations.destroy", { id: revoking.id }), {
+            preserveScroll: true,
+            onStart: () => setBusyId(revoking.id),
+            onFinish: () => { setBusyId(null); setRevoking(null); },
+        });
     };
 
     const changeRole = (member: Member, role: string) => {
@@ -78,6 +101,68 @@ export default function MemberIndex({ members, roles }: Props) {
                         {form.processing ? "Menyimpan…" : "Tambah anggota"}
                     </Button>
                 </form>
+            </Panel>
+
+            <Panel
+                title="Undangan via email"
+                description={`Kirim undangan ke email yang belum terdaftar. Tautan berlaku ${expiry_days} hari dan hanya dapat dipakai sekali.`}
+            >
+                <form onSubmit={sendInvitation} className="space-y-4">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <SchoolField
+                            field={{ name: "email", label: "Email yang diundang", type: "email", required: true }}
+                            value={inviteForm.data.email}
+                            onChange={(value) => inviteForm.setData("email", String(value))}
+                            error={inviteForm.errors.email}
+                        />
+                        <SchoolField
+                            field={{ name: "role", label: "Peran", type: "select", required: true, options: roles }}
+                            value={inviteForm.data.role}
+                            onChange={(value) => inviteForm.setData("role", String(value))}
+                            error={inviteForm.errors.role}
+                        />
+                    </div>
+                    <Button type="submit" variant="secondary" disabled={inviteForm.processing}>
+                        <MailPlus aria-hidden="true" />
+                        {inviteForm.processing ? "Mengirim…" : "Kirim undangan"}
+                    </Button>
+                </form>
+
+                {invitations.length > 0 && (
+                    <div className="mt-5 space-y-2 border-t border-border pt-4">
+                        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                            Undangan menunggu ({invitations.length})
+                        </p>
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Email</TableHead>
+                                    <TableHead>Peran</TableHead>
+                                    <TableHead>Dikirim oleh</TableHead>
+                                    <TableHead>Berlaku sampai</TableHead>
+                                    <TableHead className="text-right">Aksi</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {invitations.map((invitation) => (
+                                    <TableRow key={invitation.id}>
+                                        <TableCell>{invitation.email}</TableCell>
+                                        <TableCell>{invitation.role_label}</TableCell>
+                                        <TableCell>{invitation.invited_by ?? "—"}</TableCell>
+                                        <TableCell>{invitation.expires_at ?? "—"}</TableCell>
+                                        <TableCell className="text-right">
+                                            <Button type="button" variant="ghost" size="sm" className="text-destructive"
+                                                disabled={busyId === invitation.id} onClick={() => setRevoking(invitation)}>
+                                                <X aria-hidden="true" />
+                                                Batalkan
+                                            </Button>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
+                )}
             </Panel>
 
             <Panel title="Daftar anggota" description={`${members.length} anggota.`}>
@@ -138,6 +223,16 @@ export default function MemberIndex({ members, roles }: Props) {
                 confirmLabel="Cabut"
                 busy={busyId !== null}
                 onConfirm={confirmRemove}
+            />
+
+            <ConfirmDialog
+                open={revoking !== null}
+                onOpenChange={(open) => !open && setRevoking(null)}
+                title="Batalkan undangan?"
+                description={revoking ? `Tautan undangan untuk ${revoking.email} tidak dapat dipakai lagi.` : undefined}
+                confirmLabel="Batalkan undangan"
+                busy={busyId !== null}
+                onConfirm={confirmRevoke}
             />
         </SchoolPage>
     );

@@ -4,6 +4,7 @@ namespace App\Services\Attendance;
 
 use App\Models\User;
 use App\Repositories\Attendance\AttendanceRepository;
+use App\Support\SchoolClock;
 use Illuminate\Validation\ValidationException;
 use Itmm\EasyRepository\Service;
 
@@ -20,7 +21,7 @@ class AttendanceServiceImplement extends Service
         if ($classId && ! collect($classes)->contains(fn ($row) => (int) $row['value'] === $classId)) {
             abort(403);
         }
-        $date = $filters['attendance_date'] ?? now()->toDateString();
+        $date = $filters['attendance_date'] ?? SchoolClock::today();
         $roster = $classId && $yearId ? $this->mainRepository->attendanceRoster($classId, $yearId, $date) : [];
 
         return [

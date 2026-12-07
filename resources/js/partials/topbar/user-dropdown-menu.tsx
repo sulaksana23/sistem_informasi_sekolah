@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, router, usePage } from "@inertiajs/react";
 import { route } from "ziggy-js";
-import { ExternalLink, LogOut, UserRound } from "lucide-react";
+import { ExternalLink, Languages, LogOut, UserRound } from "lucide-react";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -18,8 +18,13 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuSeparator,
+    DropdownMenuSub,
+    DropdownMenuSubContent,
+    DropdownMenuSubTrigger,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { I18N_LANGUAGES } from "@/i18n/config";
+import { useLanguage } from "@/providers/i18n-provider";
 import { PageProps } from "@/types/common/page-props";
 
 function getInitials(name: string): string {
@@ -36,6 +41,7 @@ function getInitials(name: string): string {
 // A local Laravel account still uses its real user details and the normal logout route.
 export function UserDropdownMenu() {
     const { auth, sso_url } = usePage<PageProps>().props;
+    const { currenLanguage, changeLanguage } = useLanguage();
     const isSsoUser = Boolean(auth.user && sso_url);
 
     const [logoutOpen, setLogoutOpen] = useState(false);
@@ -107,6 +113,31 @@ export function UserDropdownMenu() {
                             <DropdownMenuSeparator />
                         </>
                     )}
+
+                    {/* Pemilih bahasa: satu-satunya pemanggil changeLanguage,
+                        sehingga pilihan pengguna benar-benar dipakai IntlProvider. */}
+                    <DropdownMenuSub>
+                        <DropdownMenuSubTrigger className="cursor-pointer">
+                            <span className="grow">Bahasa</span>
+                            <Languages className="size-4" />
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuSubContent className="w-48">
+                            {I18N_LANGUAGES.map((language) => (
+                                <DropdownMenuItem
+                                    key={language.code}
+                                    onSelect={() => changeLanguage(language)}
+                                    className="cursor-pointer"
+                                >
+                                    <span className="grow">{language.label}</span>
+                                    {currenLanguage.code === language.code && (
+                                        <span aria-hidden className="text-xs text-muted-foreground">aktif</span>
+                                    )}
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuSubContent>
+                    </DropdownMenuSub>
+
+                    <DropdownMenuSeparator />
 
                     {isSsoUser ? (
                         <>

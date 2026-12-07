@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\TeacherStatus;
 use App\Models\Concerns\BelongsToTenant;
+use App\Models\Concerns\ReleasesUniqueValuesOnSoftDelete;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -16,6 +17,7 @@ class Teacher extends Model
 {
     use BelongsToTenant;
     use HasFactory;
+    use ReleasesUniqueValuesOnSoftDelete;
     use SoftDeletes;
 
     protected function casts(): array

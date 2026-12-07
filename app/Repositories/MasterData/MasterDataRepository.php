@@ -17,6 +17,21 @@ interface MasterDataRepository extends Repository
 
     public function catalogPage(string $section, ?string $search, int $perPage): LengthAwarePaginator;
 
+    public function catalogArchivePage(string $section, ?string $search, int $perPage): LengthAwarePaginator;
+
+    public function restoreCatalog(string $section, int $id): void;
+
+    public function studentsForExport(): iterable;
+
+    /** @param list<string> $numbers */
+    public function existingStudentNumbers(array $numbers): array;
+
+    /** @param list<string> $numbers */
+    public function existingStudentNisn(array $numbers): array;
+
+    /** @param list<array<string, mixed>> $rows */
+    public function insertStudents(array $rows): int;
+
     public function catalogOptions(): array;
 
     public function masterDataSummary(): array;

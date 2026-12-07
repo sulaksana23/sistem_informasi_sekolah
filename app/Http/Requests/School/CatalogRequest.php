@@ -3,6 +3,7 @@
 namespace App\Http\Requests\School;
 
 use App\Services\Tenancy\TenantContext;
+use App\Support\SchoolClock;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -20,17 +21,18 @@ class CatalogRequest extends FormRequest
 
         return match ($this->route('section')) {
             'students' => [
-                'student_number' => ['required', 'string', 'max:40', Rule::unique('students')->ignore($id)->where('school_id', $schoolId)],
-                'nisn' => ['nullable', 'string', 'max:20', Rule::unique('students')->ignore($id)->where('school_id', $schoolId)],
+                'student_number' => ['required', 'string', 'max:40', Rule::unique('students')->ignore($id)->where('school_id', $schoolId)->whereNull('deleted_at')],
+                'nisn' => ['nullable', 'string', 'max:20', Rule::unique('students')->ignore($id)->where('school_id', $schoolId)->whereNull('deleted_at')],
+                'user_id' => ['nullable', 'integer', Rule::exists('school_memberships', 'user_id')->where('school_id', $schoolId), Rule::unique('students', 'user_id')->ignore($id)->where('school_id', $schoolId)->whereNull('deleted_at')],
                 'name' => ['required', 'string', 'max:255'],
                 'gender' => ['required', Rule::in(['male', 'female'])],
-                'birth_date' => ['nullable', 'date', 'before_or_equal:today'],
+                'birth_date' => ['nullable', 'date', 'before_or_equal:'.SchoolClock::today()],
                 'phone' => ['nullable', 'string', 'max:30'], 'address' => ['nullable', 'string', 'max:2000'],
                 'status' => ['required', Rule::in(['active', 'graduated', 'transferred', 'inactive'])],
             ],
             'teachers' => [
-                'user_id' => ['nullable', 'integer', Rule::exists('school_memberships', 'user_id')->where('school_id', $schoolId)->where('role', 'teacher'), Rule::unique('teachers', 'user_id')->ignore($id)->where('school_id', $schoolId)],
-                'employee_number' => ['required', 'string', 'max:40', Rule::unique('teachers', 'employee_number')->ignore($id)->where('school_id', $schoolId)],
+                'user_id' => ['nullable', 'integer', Rule::exists('school_memberships', 'user_id')->where('school_id', $schoolId)->where('role', 'teacher'), Rule::unique('teachers', 'user_id')->ignore($id)->where('school_id', $schoolId)->whereNull('deleted_at')],
+                'employee_number' => ['required', 'string', 'max:40', Rule::unique('teachers', 'employee_number')->ignore($id)->where('school_id', $schoolId)->whereNull('deleted_at')],
                 'name' => ['required', 'string', 'max:255'], 'email' => ['nullable', 'email', 'max:255'],
                 'phone' => ['nullable', 'string', 'max:30'], 'address' => ['nullable', 'string', 'max:2000'],
                 'status' => ['required', Rule::in(['active', 'inactive'])],

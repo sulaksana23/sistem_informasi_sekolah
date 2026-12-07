@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\BusinessException;
+use App\Http\Middleware\EnsureEmailIsVerifiedIfRequired;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetTenantContext;
 use Illuminate\Foundation\Application;
@@ -23,6 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
             // Wajib setelah auth: membentuk konteks sekolah aktif dari
             // keanggotaan yang sah (fail-closed, tanpa konteks = tanpa data).
             'tenant.context' => SetTenantContext::class,
+            // Verifikasi email opsional (config auth.verification.required).
+            'email.verified' => EnsureEmailIsVerifiedIfRequired::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

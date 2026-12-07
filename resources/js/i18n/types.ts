@@ -1,6 +1,6 @@
 import { type MessageFormatElement } from 'react-intl';
 
-export type LanguageCode = 'en' | 'fr' | 'ar' | 'zh';
+export type LanguageCode = 'id' | 'en' | 'fr' | 'ar' | 'zh';
 
 export type LanguageDirection = 'ltr' | 'rtl';
 
@@ -8,7 +8,6 @@ export interface Language {
   label: string;
   code: LanguageCode;
   direction: LanguageDirection;
-  flag: string;
   messages: Record<string, string> | Record<string, MessageFormatElement[]>;
 }
 

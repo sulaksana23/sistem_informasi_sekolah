@@ -14,6 +14,8 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { Panel, SchoolPage, SelectOption } from "@/components/common/SchoolShared";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Lock } from "lucide-react";
 type StudentRow = { enrollment_id: number; student_number: string; name: string; score: string | number | null; note: string };
 type GradeForm = {
     school_class_id: string; academic_year_id: string; subject_id: string; assessment_name: string;
@@ -23,6 +25,7 @@ type Props = {
     years: SelectOption[]; classes: SelectOption[]; subjects: SelectOption[]; selected_year: number | null;
     selected_class: number | null; selected_subject: number | null; assessment_name: string;
     assessment_date: string; max_score: number; students: StudentRow[];
+    grade_lock?: { days: number | null; locked: boolean };
 };
 const EMPTY_VALUE = "__empty";
 export default function SchoolGrades(props: Props) {
@@ -61,6 +64,16 @@ export default function SchoolGrades(props: Props) {
         ? (scored.reduce((total, row) => total + Number(row.score), 0) / scored.length).toFixed(2)
         : null;
     return <SchoolPage title="Input Nilai" description="Masukkan nilai asesmen berdasarkan kelas dan mata pelajaran yang ditugaskan.">
+        {props.grade_lock?.locked && (
+            <Alert variant="warning">
+                <Lock />
+                <AlertDescription>
+                    Nilai untuk tanggal asesmen ini sudah dikunci: sekolah membatasi koreksi
+                    {props.grade_lock.days ? ` ${props.grade_lock.days} hari` : ""} setelah tanggal asesmen.
+                    Hubungi administrator sekolah untuk koreksi nilai lama.
+                </AlertDescription>
+            </Alert>
+        )}
         <Panel title="Pilih asesmen" description="Tentukan konteks penilaian sebelum mengisi nilai siswa.">
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 <div className="grid gap-1.5">
@@ -154,7 +167,7 @@ export default function SchoolGrades(props: Props) {
                         <p className="text-xs text-muted-foreground">
                             {scored.length} dari {form.data.students.length} siswa sudah diisi nilai.
                         </p>
-                        <Button type="submit" disabled={form.processing}>
+                        <Button type="submit" disabled={form.processing || Boolean(props.grade_lock?.locked)}>
                             <ClipboardList />
                             {form.processing ? "Menyimpan…" : "Simpan nilai"}
                         </Button>

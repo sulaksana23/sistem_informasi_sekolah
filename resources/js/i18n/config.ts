@@ -1,7 +1,7 @@
-import { toAbsoluteUrl } from '@/lib/helpers';
 import arMessages from './messages/ar.json';
 import enMessages from './messages/en.json';
 import frMessages from './messages/fr.json';
+import idMessages from './messages/id.json';
 import zhMessages from './messages/zh.json';
 import { type Language } from './types';
 
@@ -10,37 +10,44 @@ const I18N_MESSAGES = {
   ar: arMessages,
   fr: frMessages,
   zh: zhMessages,
+  id: idMessages,
 };
 
 const I18N_CONFIG_KEY = 'i18nConfig';
 
+// Catatan: field `flag` lama menunjuk /media/flags/*.svg yang tidak pernah ada
+// di repo, dan tidak dipakai komponen mana pun — dihapus supaya tidak
+// menyiratkan bahasa bisa dipilih lewat bendera. Switcher bahasa yang
+// sesungguhnya memakai `label` dan `code` di bawah.
 const I18N_LANGUAGES: Language[] = [
+  {
+    label: 'Bahasa Indonesia',
+    code: 'id',
+    direction: 'ltr',
+    messages: I18N_MESSAGES.id,
+  },
   {
     label: 'English',
     code: 'en',
     direction: 'ltr',
-    flag: toAbsoluteUrl('/media/flags/united-states.svg'),
     messages: I18N_MESSAGES.en,
   },
   {
     label: 'Arabic (Saudi)',
     code: 'ar',
     direction: 'rtl',
-    flag: toAbsoluteUrl('/media/flags/saudi-arabia.svg'),
     messages: I18N_MESSAGES.ar,
   },
   {
     label: 'French',
     code: 'fr',
     direction: 'ltr',
-    flag: toAbsoluteUrl('/media/flags/france.svg'),
     messages: I18N_MESSAGES.fr,
   },
   {
     label: 'Chinese',
     code: 'zh',
     direction: 'ltr',
-    flag: toAbsoluteUrl('/media/flags/china.svg'),
     messages: I18N_MESSAGES.zh,
   },
 ];
