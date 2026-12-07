@@ -7,7 +7,15 @@ use Itmm\EasyRepository\Service;
 
 class AuditLogServiceImplement extends Service
 {
-    public const TYPES = ['grade' => 'Nilai', 'attendance' => 'Absensi'];
+    public const TYPES = [
+        'grade' => 'Nilai',
+        'attendance' => 'Absensi',
+        'students' => 'Siswa',
+        'teachers' => 'Guru',
+        'classes' => 'Kelas',
+        'subjects' => 'Mata pelajaran',
+        'academic-years' => 'Tahun ajaran',
+    ];
 
     public function __construct(protected AuditLogRepository $mainRepository) {}
 

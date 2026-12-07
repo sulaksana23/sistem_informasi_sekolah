@@ -112,6 +112,56 @@ class AttendanceRepositoryImplement extends Eloquent implements AttendanceReposi
         });
     }
 
+    public function monthlyRecap(int $classId, int $yearId, string $month): array
+    {
+        $start = $month.'-01';
+        $end = date('Y-m-t', strtotime($start));
+
+        $enrollments = StudentEnrollment::query()
+            ->with('student:id,student_number,name')
+            ->where('school_class_id', $classId)
+            ->where('academic_year_id', $yearId)
+            ->orderBy('id')
+            ->get();
+
+        $counts = Attendance::query()
+            ->whereIn('student_enrollment_id', $enrollments->pluck('id'))
+            ->whereBetween('attendance_date', [$start, $end])
+            ->get(['student_enrollment_id', 'status', 'attendance_date'])
+            ->groupBy('student_enrollment_id');
+
+        $totals = ['present' => 0, 'sick' => 0, 'excused' => 0, 'absent' => 0];
+        $days = [];
+
+        $rows = $enrollments->map(function (StudentEnrollment $enrollment) use ($counts, &$totals, &$days) {
+            $records = $counts->get($enrollment->id, collect());
+            $byStatus = ['present' => 0, 'sick' => 0, 'excused' => 0, 'absent' => 0];
+            foreach ($records as $record) {
+                $status = $record->status->value;
+                $byStatus[$status] = ($byStatus[$status] ?? 0) + 1;
+                $days[$record->attendance_date->format('Y-m-d')] = true;
+            }
+            foreach ($byStatus as $status => $count) {
+                $totals[$status] += $count;
+            }
+            $recorded = array_sum($byStatus);
+
+            return [
+                'enrollment_id' => $enrollment->id,
+                'student_number' => $enrollment->student->student_number,
+                'student_name' => $enrollment->student->name,
+                'present' => $byStatus['present'],
+                'sick' => $byStatus['sick'],
+                'excused' => $byStatus['excused'],
+                'absent' => $byStatus['absent'],
+                'recorded' => $recorded,
+                'attendance_rate' => $recorded === 0 ? null : round($byStatus['present'] * 100 / $recorded, 2),
+            ];
+        })->all();
+
+        return ['rows' => $rows, 'days_recorded' => count($days), 'totals' => $totals];
+    }
+
     private function audit(int $userId, string $event, string $type, int $id, ?array $old, array $new): void
     {
         AuditLog::query()->create([

@@ -1,6 +1,6 @@
 import { router } from "@inertiajs/react";
 import { route } from "ziggy-js";
-import { Calculator, CalendarCheck2, CalendarX2, Download, GraduationCap, Printer, UsersRound } from "lucide-react";
+import { Calculator, CalendarCheck2, CalendarX2, Download, FileText, GraduationCap, Printer, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { StatCard } from "@/components/common/stat-card";
 import { Panel, SchoolPage, SelectOption } from "@/components/common/SchoolShared";
@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 type ReportRow = {
-    student_number: string; student_name: string; class_name: string;
+    student_id: number; student_number: string; student_name: string; class_name: string;
     attendance_count: number; present_count: number; absent_count: number; average_score: string | number | null;
 };
 type Props = {
@@ -97,11 +97,14 @@ export default function SchoolReports(props: Props) {
         <Panel title="Rincian per siswa" description={`${props.summary.rows.length} baris pada filter ini.`}>
             <Table>
                 <TableHeader>
-                    <TableRow>{columns.map((column) => <TableHead key={column.key}>{column.label}</TableHead>)}</TableRow>
+                    <TableRow>
+                        {columns.map((column) => <TableHead key={column.key}>{column.label}</TableHead>)}
+                        <TableHead className="text-right">Rapor</TableHead>
+                    </TableRow>
                 </TableHeader>
                 <TableBody>
                     {props.summary.rows.length === 0 ? (
-                        <TableRow><TableCell colSpan={columns.length} className="py-10 text-center text-muted-foreground">Tidak ada data untuk filter ini.</TableCell></TableRow>
+                        <TableRow><TableCell colSpan={columns.length + 1} className="py-10 text-center text-muted-foreground">Tidak ada data untuk filter ini.</TableCell></TableRow>
                     ) : props.summary.rows.map((row) => (
                         <TableRow key={`${row.student_number}-${row.class_name}`}>
                             {columns.map((column) => (
@@ -111,6 +114,16 @@ export default function SchoolReports(props: Props) {
                                         : row[column.key] ?? "—"}
                                 </TableCell>
                             ))}
+                            <TableCell className="text-right">
+                                <Button type="button" variant="ghost" size="sm"
+                                    onClick={() => router.get(route("school.report-card.show", {
+                                        id: row.student_id,
+                                        academic_year_id: props.selected_year ?? undefined,
+                                    }))}>
+                                    <FileText aria-hidden="true" />
+                                    Lihat
+                                </Button>
+                            </TableCell>
                         </TableRow>
                     ))}
                 </TableBody>

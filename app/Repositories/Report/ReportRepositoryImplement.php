@@ -48,6 +48,7 @@ class ReportRepositoryImplement extends Eloquent implements ReportRepository
             ->where('academic_year_id', $yearId)
             ->where('status', 'active')->when($classId, fn ($q) => $q->where('school_class_id', $classId))
             ->orderBy('school_class_id')->orderBy('id')->get()->map(fn (StudentEnrollment $row) => [
+                'student_id' => $row->student_id,
                 'student_number' => $row->student->student_number, 'student_name' => $row->student->name,
                 'class_name' => $row->schoolClass->name, 'attendance_count' => (int) $row->attendance_count,
                 'present_count' => (int) $row->present_count,

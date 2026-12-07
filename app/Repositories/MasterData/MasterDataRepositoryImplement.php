@@ -6,6 +6,7 @@ use App\Enums\AttendanceStatus;
 use App\Enums\SchoolRole;
 use App\Models\AcademicYear;
 use App\Models\Attendance;
+use App\Models\AuditLog;
 use App\Models\Grade;
 use App\Models\School;
 use App\Models\SchoolClass;
@@ -21,7 +22,9 @@ use App\Support\SchoolClock;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Itmm\EasyRepository\Implementations\Eloquent;
@@ -264,8 +267,10 @@ class MasterDataRepositoryImplement extends Eloquent implements MasterDataReposi
                 AcademicYear::query()->where('is_active', true)->update(['is_active' => false]);
             }
             $record = $id ? $model::query()->findOrFail($id) : new $model;
+            $old = $record->exists ? $this->auditableSnapshot($record) : null;
             $record->fill($data);
             $record->save();
+            $this->auditCatalog($section, $record, $old === null ? 'created' : 'updated', $old);
 
             return ['id' => $record->id];
         });
@@ -286,9 +291,50 @@ class MasterDataRepositoryImplement extends Eloquent implements MasterDataReposi
         if ($hasDependencies) {
             return false;
         }
+        $snapshot = $this->auditableSnapshot($record);
         $record->delete();
+        $this->auditCatalog($section, $record, 'deleted', $snapshot, ['deleted' => true]);
 
         return true;
+    }
+
+    /** Kolom yang dicatat di audit log untuk master data (tanpa data pribadi berlebih). */
+    private function auditableSnapshot(Model $record): array
+    {
+        $keys = match (true) {
+            $record instanceof Student => ['student_number', 'nisn', 'name', 'gender', 'status', 'user_id'],
+            $record instanceof Teacher => ['employee_number', 'name', 'email', 'status', 'user_id'],
+            $record instanceof SchoolClass => ['name', 'grade_level', 'section', 'homeroom_teacher_id'],
+            $record instanceof Subject => ['code', 'name'],
+            $record instanceof AcademicYear => ['name', 'starts_at', 'ends_at', 'is_active'],
+            default => [],
+        };
+
+        $snapshot = [];
+        foreach ($keys as $key) {
+            $value = $record->getAttribute($key);
+            $snapshot[$key] = $value instanceof \BackedEnum ? $value->value : $value;
+        }
+
+        return $snapshot;
+    }
+
+    private function auditCatalog(string $section, Model $record, string $event, ?array $old, array $new = []): void
+    {
+        $userId = Auth::id();
+        if ($userId === null) {
+            return;
+        }
+
+        $new = $new === [] ? $this->auditableSnapshot($record) : $new;
+        if ($event === 'updated' && $old === $new) {
+            return;
+        }
+
+        AuditLog::query()->create([
+            'user_id' => $userId, 'event' => $event, 'auditable_type' => $section,
+            'auditable_id' => $record->getKey(), 'old_values' => $old, 'new_values' => $new,
+        ]);
     }
 
     public function dashboardData(?int $yearId = null): array

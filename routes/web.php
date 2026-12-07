@@ -14,6 +14,7 @@ use App\Http\Controllers\MasterData\MasterDataController;
 use App\Http\Controllers\Member\MemberController;
 use App\Http\Controllers\Portal\PortalController;
 use App\Http\Controllers\Profile\ProfileController;
+use App\Http\Controllers\Report\ReportCardController;
 use App\Http\Controllers\Report\ReportController;
 use App\Http\Controllers\Schedule\AcademicCalendarController;
 use App\Http\Controllers\Schedule\LessonScheduleController;
@@ -114,6 +115,7 @@ Route::middleware('auth')->group(function () {
 
         Route::middleware('can:school.academic')->prefix('school')->name('school.')->group(function () {
             Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
+            Route::get('/attendance/recap', [AttendanceController::class, 'recap'])->name('attendance.recap');
             Route::post('/attendance', [AttendanceController::class, 'store'])->name('attendance.store');
             Route::get('/grades', [GradeController::class, 'index'])->name('grades.index');
             Route::post('/grades', [GradeController::class, 'store'])->name('grades.store');
@@ -151,6 +153,7 @@ Route::middleware('auth')->group(function () {
         });
 
         Route::middleware('can:school.report')->get('/school/reports', [ReportController::class, 'index'])->name('school.reports.index');
+        Route::middleware('can:school.report')->get('/school/students/{id}/report-card', [ReportCardController::class, 'show'])->whereNumber('id')->name('school.report-card.show');
     });
 });
 

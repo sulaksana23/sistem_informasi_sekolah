@@ -26,6 +26,8 @@ use App\Repositories\Portal\PortalRepository;
 use App\Repositories\Portal\PortalRepositoryImplement;
 use App\Repositories\Report\ReportRepository;
 use App\Repositories\Report\ReportRepositoryImplement;
+use App\Repositories\ReportCard\ReportCardRepository;
+use App\Repositories\ReportCard\ReportCardRepositoryImplement;
 use App\Repositories\Schedule\ScheduleRepository;
 use App\Repositories\Schedule\ScheduleRepositoryImplement;
 use App\Repositories\TeacherAssignment\TeacherAssignmentRepository;
@@ -57,6 +59,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(CalendarRepository::class, CalendarRepositoryImplement::class);
         $this->app->bind(ScheduleRepository::class, ScheduleRepositoryImplement::class);
         $this->app->bind(PortalRepository::class, PortalRepositoryImplement::class);
+        $this->app->bind(ReportCardRepository::class, ReportCardRepositoryImplement::class);
     }
 
     /**

@@ -1,4 +1,4 @@
-import { LayoutGrid, Component, Package, Settings, UsersRound, BookOpenCheck, CalendarCheck2, ClipboardList, UserRoundCog, Database, UserPlus, Building2, ShieldCheck, History, CalendarDays, CalendarClock, GraduationCap } from "lucide-react";
+import { LayoutGrid, Component, Package, Settings, UsersRound, BookOpenCheck, CalendarCheck2, CalendarRange, ClipboardList, UserRoundCog, Database, UserPlus, Building2, ShieldCheck, History, CalendarDays, CalendarClock, GraduationCap } from "lucide-react";
 import { type MenuConfig } from "./types";
 import { route } from "ziggy-js";
 
@@ -56,6 +56,7 @@ export const MENU_SIDEBAR: MenuConfig = [
     { title: "Jadwal Pelajaran", icon: CalendarClock, path: route("school.schedules.index", undefined, false), permission: "school.manage" },
     { heading: "Akademik" },
     { title: "Absensi", icon: CalendarCheck2, path: route("school.attendance.index", undefined, false), permission: "school.academic" },
+    { title: "Rekap Absensi", icon: CalendarRange, path: route("school.attendance.recap", undefined, false), permission: "school.academic" },
     { title: "Input Nilai", icon: ClipboardList, path: route("school.grades.index", undefined, false), permission: "school.academic" },
     { title: "Laporan", icon: BookOpenCheck, path: route("school.reports.index", undefined, false), permission: "school.report" },
     { title: "Riwayat Perubahan", icon: History, path: route("school.audit-logs.index", undefined, false), permission: "school.manage" },

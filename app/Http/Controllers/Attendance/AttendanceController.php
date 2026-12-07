@@ -22,6 +22,17 @@ class AttendanceController extends Controller
         return Inertia::render('school/pages/SchoolAttendance', AttendanceService::attendancePage($request->user(), $filters));
     }
 
+    public function recap(Request $request)
+    {
+        $filters = $request->validate([
+            'academic_year_id' => ['nullable', 'integer', 'exists:academic_years,id'],
+            'school_class_id' => ['nullable', 'integer', 'exists:school_classes,id'],
+            'month' => ['nullable', 'date_format:Y-m'],
+        ]);
+
+        return Inertia::render('school/pages/SchoolAttendanceRecap', AttendanceService::recapPage($request->user(), $filters));
+    }
+
     public function store(StoreAttendanceRequest $request)
     {
         AttendanceService::saveAttendance($request->user(), $request->validated());

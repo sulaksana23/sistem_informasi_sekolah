@@ -101,6 +101,9 @@ bersifat sementara dan perlu disahkan sebelum memakai data nyata — lihat
 - Nilai per asesmen dengan nilai maksimum yang bisa diatur.
 - Kebijakan kunci nilai per sekolah (`grade_lock_after_days`): setelah N hari sejak tanggal asesmen guru tidak dapat mengoreksi; admin/tata usaha tetap dapat mengoreksi dan setiap perubahan tercatat di audit log. Kosong = tanpa kunci.
 - Laporan akademik: filter tahun ajaran/kelas, cetak, dan unduh CSV.
+- Rapor siswa (`/school/students/{id}/report-card`): nilai per asesmen dan rata-rata per mapel, rekap kehadiran, peringkat kelas, siap cetak/CSV.
+- Rekap absensi bulanan per kelas (`/school/attendance/recap`): jumlah hadir/sakit/izin/alpa tiap siswa, hari tercatat, dan persentase kehadiran; bisa dicetak/CSV.
+- Audit log mencakup nilai, absensi, dan perubahan master data (siswa, guru, kelas, mapel, tahun ajaran) dengan diff sebelum → sesudah.
 - Data yang sudah dipakai absensi/nilai tidak bisa dihapus.
 
 **Portal siswa/wali**
@@ -350,18 +353,29 @@ Catatan:
 | Code style PHP | `docker exec sistem-informasi-sekolah-app vendor/bin/pint` |
 | Type-check frontend | `docker exec sistem-informasi-sekolah-node npx tsc --noEmit` |
 | Daftar route | `./docker.sh artisan route:list --except-vendor` |
-| Cadangan basis data | `./scripts/backup.sh` |
+| Cadangan basis data | `./docker.sh artisan school:backup` |
 
 ### Cadangan basis data
 
-`scripts/backup.sh` menulis satu berkas `storage/backups/school-<db>-<waktu>.sql.gz` memakai
-`mariadb-dump --single-transaction`, memeriksa integritas gzip, lalu menghapus cadangan terlama
-setelah `BACKUP_RETENTION` berkas (default 14). Jadwalkan lewat cron host:
+`php artisan school:backup` menulis satu berkas `storage/backups/school-<waktu>.sql.gz`
+(skema + isi tabel, digzip dan diverifikasi), lalu memangkas cadangan terlama setelah
+`BACKUP_RETENTION` berkas (default 14). Perintah ini tidak butuh biner `mariadb-dump`
+sehingga bisa dijalankan di dalam container app. `scripts/backup.sh` tetap tersedia
+sebagai alternatif berbasis `mariadb-dump` untuk host.
 
 ```bash
-0 2 * * * cd /path/ke/proyek && ./scripts/backup.sh >> storage/logs/backup.log 2>&1
+./docker.sh artisan school:backup          # manual
+./docker.sh artisan school:backup --keep=30
 ```
 
+Cadangan harian sudah dijadwalkan di `routes/console.php` (`BACKUP_TIME`, default 02:00).
+Aktifkan scheduler di server dengan satu baris cron:
+
+```bash
+* * * * * cd /path/ke/proyek && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Pemulihan: `gunzip -c storage/backups/school-*.sql.gz | mariadb -u root -p <database>`.
 Salin hasilnya ke luar server untuk produksi; folder `storage/backups` tidak masuk repositori.
 
 ---
@@ -379,11 +393,12 @@ docker exec sistem-informasi-sekolah-app vendor/bin/pint
 docker exec sistem-informasi-sekolah-node npx tsc --noEmit
 ```
 
-136 test fitur mencakup auth & reset kata sandi, verifikasi email, undangan anggota, halaman depan
+152 test fitur mencakup auth & reset kata sandi, verifikasi email, undangan anggota, halaman depan
 publik (`Landing`), profil akun (`Profile`, termasuk akun tanpa keanggotaan), master data,
 arsip/pulihkan siswa-guru, impor/ekspor CSV siswa, penempatan/penugasan, kalender akademik, jadwal
-pelajaran, absensi, nilai (+ kunci nilai), laporan, portal siswa, kelola anggota, dan audit
-log — termasuk tanggal operasional (`BusinessDateTest`), pemakaian ulang nomor unik
+pelajaran, absensi (+ rekap bulanan), nilai (+ kunci nilai), laporan & rapor, portal siswa, kelola
+anggota, audit log (nilai, absensi, master data), dan perintah cadangan — termasuk tanggal
+operasional (`BusinessDateTest`), pemakaian ulang nomor unik
 (`UniqueNumberReuseTest`), dan skala nilai per asesmen (`GradeAssessmentScaleTest`). Fokus khusus ada pada isolasi tenant dan otorisasi route
 (`tests/Feature/School/TenantIsolationTest.php`): data sekolah lain tidak dapat dijangkau, guru
 tidak dapat membuka route manajemen, dan akun tanpa keanggotaan diarahkan ke `/no-school`.

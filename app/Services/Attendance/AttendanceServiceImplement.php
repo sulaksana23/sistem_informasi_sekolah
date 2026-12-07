@@ -31,6 +31,34 @@ class AttendanceServiceImplement extends Service
         ];
     }
 
+    /**
+     * Rekap bulanan per kelas: jumlah hadir/sakit/izin/alpa tiap siswa.
+     */
+    public function recapPage(User $user, array $filters): array
+    {
+        $years = $this->yearOptions();
+        $yearId = (int) ($filters['academic_year_id'] ?? $this->activeYearId($years));
+        $classes = $this->mainRepository->availableClasses($user, $yearId ?: null);
+        $classId = (int) ($filters['school_class_id'] ?? ($classes[0]['value'] ?? 0));
+        if ($classId && ! collect($classes)->contains(fn ($row) => (int) $row['value'] === $classId)) {
+            abort(403);
+        }
+        $month = (string) ($filters['month'] ?? substr(SchoolClock::today(), 0, 7));
+        if (preg_match('/^\d{4}-\d{2}$/', $month) !== 1) {
+            $month = substr(SchoolClock::today(), 0, 7);
+        }
+
+        $recap = $classId && $yearId ? $this->mainRepository->monthlyRecap($classId, $yearId, $month) : [
+            'rows' => [], 'days_recorded' => 0, 'totals' => ['present' => 0, 'sick' => 0, 'excused' => 0, 'absent' => 0],
+        ];
+
+        return [
+            'years' => $years, 'classes' => $classes,
+            'selected_year' => $yearId ?: null, 'selected_class' => $classId ?: null, 'selected_month' => $month,
+            ...$recap,
+        ];
+    }
+
     public function saveAttendance(User $user, array $data): void
     {
         $classId = (int) $data['school_class_id'];
